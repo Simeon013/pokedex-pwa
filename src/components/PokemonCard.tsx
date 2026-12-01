@@ -19,9 +19,11 @@ interface Props {
   /** Délai d'apparition en cascade (s), ou null pour ne pas animer. */
   appearDelay: number | null;
   reducedMotion: boolean;
+  /** Mode shiny global : affiche l'artwork chromatique. */
+  shiny?: boolean;
 }
 
-export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay, reducedMotion }: Props) {
+export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay, reducedMotion, shiny = false }: Props) {
   const t = useT();
   const name = displayName(entry, lang);
   const primary = TYPE_COLORS[entry.types[0] ?? 'normal'];
@@ -66,9 +68,14 @@ export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay,
             className="absolute inset-[12%] rounded-full opacity-50 blur-xl transition-[opacity,transform] duration-300 group-hover:scale-110 group-hover:opacity-80"
             style={{ background: `radial-gradient(circle at 40% 35%, ${primary.glow}, ${secondary.bg} 70%, transparent 72%)` }}
           />
-          <m.div layoutId={reducedMotion ? undefined : `sprite-${entry.id}`} className="relative">
+          <m.div
+            layoutId={reducedMotion ? undefined : `sprite-${entry.id}`}
+            transition={{ layout: { type: 'spring', stiffness: 170, damping: 24, mass: 0.9 } }}
+            className="relative"
+          >
             <PokemonImage
               id={entry.id}
+              shiny={shiny}
               alt=""
               size={140}
               className="aspect-square h-auto max-h-full w-auto max-w-full drop-shadow-[0_8px_12px_rgb(0_0_0_/_0.35)] transition-transform duration-300 group-hover:scale-105"

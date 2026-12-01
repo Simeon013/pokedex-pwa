@@ -28,13 +28,20 @@ test.describe('Fiche détaillée', () => {
   });
 
   test('navigation au clavier entre Pokémon', async ({ page }) => {
+    // Attend la fin de la transition de page (une seule fiche montée).
+    const settled = () => expect(page.locator('article')).toHaveCount(1);
     await page.goto('/pokemon/25');
     await expect(page.getByRole('heading', { level: 1, name: 'Pikachu' })).toBeVisible();
     await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/\/pokemon\/26$/);
+    await settled();
     await page.keyboard.press('ArrowLeft');
-    await expect(page.getByRole('heading', { level: 1, name: 'Pikachu' })).toBeVisible();
+    await expect(page).toHaveURL(/\/pokemon\/25$/);
+    await settled();
+    // Une seule pression = un seul Pokémon (la fiche sortante ne réagit plus).
     await page.keyboard.press('ArrowLeft');
+    await expect(page).toHaveURL(/\/pokemon\/24$/);
+    await settled();
     await expect(page).toHaveURL(/\/pokemon\/24$/);
   });
 

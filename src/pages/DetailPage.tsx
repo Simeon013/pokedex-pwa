@@ -4,13 +4,14 @@
  * statistiques, faiblesses, talents, caractéristiques, évolutions, formes,
  * entrées du Pokédex, lieux de rencontre et jeux.
  */
-import { m } from 'framer-motion';
+import { useIsPresent } from 'framer-motion';
 import { useEffect, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '@/api/pokeapi';
 import { loadEvolution, loadPokemonDetail, prefetchDetails } from '@/api/queries';
 import { Abilities } from '@/components/detail/Abilities';
 import { CryPlayer } from '@/components/detail/CryPlayer';
+import { SpriteViewer } from '@/components/detail/SpriteViewer';
 import { Encounters, GamesList } from '@/components/detail/Encounters';
 import { EvolutionTree } from '@/components/detail/EvolutionTree';
 import { FlavorTexts } from '@/components/detail/FlavorTexts';
@@ -29,7 +30,6 @@ import type { EvolutionNode, IndexEntry, PokemonDetail } from '@/domain/models';
 import { TYPE_COLORS } from '@/domain/typeChart';
 import { useHotkey } from '@/hooks/useHotkey';
 import { useOnline } from '@/hooks/useOnline';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useResource } from '@/hooks/useResource';
 import { useSwipe } from '@/hooks/useSwipe';
 import { formatDexNumber, useLang, useT, type MessageKey } from '@/i18n';
@@ -137,7 +137,6 @@ export default function DetailPage() {
   const t = useT();
   const lang = useLang();
   const online = useOnline();
-  const reduced = useReducedMotion();
   const navigate = useNavigate();
   const playCryOnOpen = useSettings((s) => s.playCryOnOpen);
   const entry = useIndexStore((s) => s.byId.get(id));
@@ -160,9 +159,11 @@ export default function DetailPage() {
 
   const goPrev = () => prev && navigate(`/pokemon/${prev.id}`);
   const goNext = () => next && navigate(`/pokemon/${next.id}`);
-  useHotkey('ArrowLeft', goPrev);
-  useHotkey('ArrowRight', goNext);
-  const swipeRef = useSwipe<HTMLElement>({ onLeft: goNext, onRight: goPrev });
+  // Pendant une transition, la fiche sortante reste montée : elle ne doit plus réagir.
+  const present = useIsPresent();
+  useHotkey('ArrowLeft', goPrev, { enabled: present });
+  useHotkey('ArrowRight', goNext, { enabled: present });
+  const swipeRef = useSwipe<HTMLElement>({ onLeft: goNext, onRight: goPrev, enabled: present });
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -205,16 +206,7 @@ export default function DetailPage() {
           {formatDexNumber(entry?.speciesId ?? d?.speciesId ?? id).slice(1)}
         </span>
         <div className="relative grid items-center gap-6 md:grid-cols-[1fr_1.15fr]">
-          <m.div layoutId={reduced ? undefined : `sprite-${id}`} className="mx-auto">
-            <PokemonImage
-              id={id}
-              src={d?.sprites.artwork}
-              alt={name}
-              size={360}
-              priority
-              className="size-[min(340px,72vw)] drop-shadow-[0_24px_30px_rgb(0_0_0_/_0.4)]"
-            />
-          </m.div>
+          <SpriteViewer id={id} name={name} sprites={d?.sprites} glow={color.glow} />
           <div className="min-w-0">
             <p className="font-mono text-sm font-semibold text-muted">{formatDexNumber(entry?.speciesId ?? d?.speciesId ?? id)}</p>
             <div className="flex items-start gap-2">

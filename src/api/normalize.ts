@@ -128,6 +128,16 @@ export function spriteUrls(p: Pokemon): SpriteUrls {
     animatedBackShiny: showdown?.back_shiny ?? bw?.back_shiny ?? null,
     home: sp.other?.home?.front_default ?? null,
     homeShiny: sp.other?.home?.front_shiny ?? null,
+    frontFemale: sp.front_female,
+    frontShinyFemale: sp.front_shiny_female,
+    backFemale: sp.back_female ?? null,
+    backShinyFemale: sp.back_shiny_female ?? null,
+    animatedFemale: showdown?.front_female ?? bw?.front_female ?? null,
+    animatedShinyFemale: showdown?.front_shiny_female ?? bw?.front_shiny_female ?? null,
+    animatedBackFemale: showdown?.back_female ?? bw?.back_female ?? null,
+    animatedBackShinyFemale: showdown?.back_shiny_female ?? bw?.back_shiny_female ?? null,
+    homeFemale: sp.other?.home?.front_female ?? null,
+    homeShinyFemale: sp.other?.home?.front_shiny_female ?? null,
   };
 }
 

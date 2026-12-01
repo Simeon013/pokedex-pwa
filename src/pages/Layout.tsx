@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
-import { Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { ScrollRestoration, useLocation } from 'react-router';
+import { AnimatedOutlet } from '@/components/AnimatedOutlet';
 import { ErrorBoundary, OfflineBanner } from '@/components/Feedback';
 import { Header } from '@/components/Header';
 import { useApplyTheme } from '@/hooks/useApplyTheme';
 import { useT } from '@/i18n';
+import { useHotkey } from '@/hooks/useHotkey';
 import { useIndexStore } from '@/store/pokedexIndex';
+import { useSettings } from '@/store/settings';
 
 export default function Layout() {
   const t = useT();
@@ -15,6 +18,10 @@ export default function Layout() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Touche S : bascule le mode shiny partout.
+  const toggleShiny = useSettings((s) => s.toggleShiny);
+  useHotkey('s', toggleShiny);
 
   return (
     <>
@@ -27,7 +34,7 @@ export default function Layout() {
       <Header resolvedTheme={resolved} />
       <main id="main" tabIndex={-1} className="outline-none">
         <ErrorBoundary resetKey={location.pathname}>
-          <Outlet />
+          <AnimatedOutlet />
         </ErrorBoundary>
       </main>
       <OfflineBanner />

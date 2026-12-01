@@ -19,12 +19,15 @@ export interface SettingsState {
   enable3d: boolean;
   quality3d: Quality3D;
   playCryOnOpen: boolean;
+  /** Mode chromatique : affiche partout les visuels shiny. */
+  shiny: boolean;
   setTheme: (t: ThemePref) => void;
   setLang: (l: Lang) => void;
   setMotion: (m: MotionPref) => void;
   setEnable3d: (v: boolean) => void;
   setQuality3d: (q: Quality3D) => void;
   setPlayCryOnOpen: (v: boolean) => void;
+  toggleShiny: () => void;
 }
 
 /** Français par défaut (exigence du projet), sauf choix explicite enregistré. */
@@ -48,6 +51,15 @@ function initialTheme(): ThemePref {
   return 'dark';
 }
 
+/** Copie synchrone dans localStorage : un rechargement immédiat garde le mode shiny. */
+function initialShiny(): boolean {
+  try {
+    return localStorage.getItem('pokedex:shiny') === 'true';
+  } catch {
+    return false;
+  }
+}
+
 function mirror(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
@@ -65,6 +77,7 @@ export const useSettings = create<SettingsState>()(
       enable3d: true,
       quality3d: 'medium',
       playCryOnOpen: false,
+      shiny: initialShiny(),
       setTheme: (theme) => {
         mirror('pokedex:theme', theme);
         set({ theme });
@@ -77,6 +90,11 @@ export const useSettings = create<SettingsState>()(
       setEnable3d: (enable3d) => set({ enable3d }),
       setQuality3d: (quality3d) => set({ quality3d }),
       setPlayCryOnOpen: (playCryOnOpen) => set({ playCryOnOpen }),
+      toggleShiny: () =>
+        set((s) => {
+          mirror('pokedex:shiny', String(!s.shiny));
+          return { shiny: !s.shiny };
+        }),
     }),
     { name: 'settings', storage: persistentStorage, version: 1 },
   ),

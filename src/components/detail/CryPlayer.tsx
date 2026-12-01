@@ -83,20 +83,22 @@ export function CryPlayer({ latest, legacy, name, color, iconColor = '#fff', aut
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
+      if (w < 8 || h < 4) return;
       const peaks = peaksRef.current;
-      const bars = peaks?.length ?? 48;
       const gap = 2;
+      // Autant de barres que la largeur le permet (au moins 2 px chacune), au plus une par pic.
+      const bars = Math.max(1, Math.min(peaks?.length ?? 48, Math.floor((w + gap) / (2 + gap))));
       const bw = (w - gap * (bars - 1)) / bars;
       const muted = getComputedStyle(canvas).getPropertyValue('--muted').trim() || '#888';
       for (let i = 0; i < bars; i++) {
-        const base = peaks ? peaks[i] ?? 0 : 0.08;
+        const base = peaks ? (peaks[Math.floor((i / bars) * peaks.length)] ?? 0) : 0.08;
         const live = freq ? (freq[Math.floor((i / bars) * freq.length * 0.7)] ?? 0) / 255 : 0;
         const v = Math.max(0.06, Math.max(base * 0.9, live));
         const bh = v * (h - 4);
         ctx.fillStyle = i / bars <= progress ? color : muted;
         ctx.globalAlpha = i / bars <= progress ? 1 : 0.35;
         ctx.beginPath();
-        ctx.roundRect(i * (bw + gap), (h - bh) / 2, bw, bh, Math.min(3, bw / 2));
+        ctx.roundRect(i * (bw + gap), (h - bh) / 2, bw, bh, Math.max(0, Math.min(3, bw / 2, bh / 2)));
         ctx.fill();
       }
       ctx.globalAlpha = 1;
@@ -191,7 +193,7 @@ export function CryPlayer({ latest, legacy, name, color, iconColor = '#fff', aut
   if (!latest && !legacy) return <p className="text-sm text-muted">{t('cry.unavailable')}</p>;
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <button
         type="button"
         onClick={() => void play()}
@@ -214,7 +216,7 @@ export function CryPlayer({ latest, legacy, name, color, iconColor = '#fff', aut
           </svg>
         )}
       </button>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-32 flex-1">
         <canvas ref={canvasRef} className="h-10 w-full" aria-hidden />
         {status === 'error' && (
           <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">

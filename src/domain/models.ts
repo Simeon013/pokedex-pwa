@@ -66,6 +66,17 @@ export interface SpriteUrls {
   animatedBackShiny: string | null;
   home: string | null;
   homeShiny: string | null;
+  /** Variantes femelles (espèces à dimorphisme sexuel), null si identiques au mâle. */
+  frontFemale: string | null;
+  frontShinyFemale: string | null;
+  backFemale: string | null;
+  backShinyFemale: string | null;
+  animatedFemale: string | null;
+  animatedShinyFemale: string | null;
+  animatedBackFemale: string | null;
+  animatedBackShinyFemale: string | null;
+  homeFemale: string | null;
+  homeShinyFemale: string | null;
 }
 
 export interface AbilityRef {

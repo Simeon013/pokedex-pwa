@@ -5,6 +5,7 @@ import { LANGS } from '@/domain/models';
 import { useSettings } from '@/store/settings';
 import { Logo } from './Logo';
 import { SearchBar } from './SearchBar';
+import { SparkleIcon } from './Sparkles';
 import { GlobeIcon, MoonIcon, SunIcon } from './ui/Icons';
 
 export function Header({ resolvedTheme }: { resolvedTheme: 'dark' | 'light' }) {
@@ -12,10 +13,12 @@ export function Header({ resolvedTheme }: { resolvedTheme: 'dark' | 'light' }) {
   const lang = useSettings((s) => s.lang);
   const setLang = useSettings((s) => s.setLang);
   const setTheme = useSettings((s) => s.setTheme);
+  const shiny = useSettings((s) => s.shiny);
+  const toggleShiny = useSettings((s) => s.toggleShiny);
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/70 backdrop-blur-xl backdrop-saturate-150">
-      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3 sm:gap-3 sm:px-6">
         <Link to="/pokedex" className="flex shrink-0 items-center gap-2 rounded-xl" aria-label={t('app.title')}>
           <Logo className="size-8" />
           <span className="hidden text-lg font-extrabold tracking-tight sm:block">{t('app.title')}</span>
@@ -34,7 +37,7 @@ export function Header({ resolvedTheme }: { resolvedTheme: 'dark' | 'light' }) {
           </ul>
         </nav>
 
-        <div className="mx-auto w-full max-w-xl">
+        <div className="mx-auto w-full min-w-0 max-w-xl">
           <SearchBar />
         </div>
 
@@ -54,6 +57,18 @@ export function Header({ resolvedTheme }: { resolvedTheme: 'dark' | 'light' }) {
               ))}
             </select>
           </label>
+          <button
+            type="button"
+            aria-pressed={shiny}
+            onClick={toggleShiny}
+            className={`grid size-11 place-items-center rounded-2xl transition-[background-color,transform] active:scale-95 ${
+              shiny ? 'bg-gradient-to-br from-amber-300 via-yellow-200 to-sky-200 text-black shadow-[0_0_20px_-4px_rgba(255,220,100,0.8)]' : 'glass hover:bg-surface-2'
+            }`}
+            aria-label={t('sprite.shinyMode')}
+            title={`${t('sprite.shinyMode')} · ${t('sprite.shinyHint')}`}
+          >
+            <SparkleIcon filled={shiny} />
+          </button>
           <button
             type="button"
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}

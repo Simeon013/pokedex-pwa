@@ -20,6 +20,7 @@ import { formatNumber, useLang, useT } from '@/i18n';
 import { useCollectionSets } from '@/store/collection';
 import { selectFilterState, useFilters } from '@/store/filters';
 import { useIndexStore } from '@/store/pokedexIndex';
+import { useSettings } from '@/store/settings';
 import { useShallow } from 'zustand/react/shallow';
 
 /** Les cartes montées dans cette fenêtre après l'affichage de la liste apparaissent en cascade. */
@@ -30,6 +31,7 @@ export default function ListPage() {
   const lang = useLang();
   const online = useOnline();
   const reduced = useReducedMotion();
+  const shiny = useSettings((s) => s.shiny);
   const { status, index, error, progress, load } = useIndexStore();
   const filters = useFilters(useShallow(selectFilterState));
   const { toggleType, setSort, setDir, reset } = useFilters(useShallow((s) => ({ toggleType: s.toggleType, setSort: s.setSort, setDir: s.setDir, reset: s.reset })));
@@ -52,9 +54,11 @@ export default function ListPage() {
   const renderItem = useCallback(
     (entry: IndexEntry, i: number, column: number) => {
       const inCascade = performance.now() - shownAt.current < CASCADE_WINDOW_MS;
-      return <PokemonCard entry={entry} lang={lang} reducedMotion={reduced} appearDelay={inCascade ? Math.min(i, 24) * 0.03 : column * 0.03} />;
+      return (
+        <PokemonCard entry={entry} lang={lang} reducedMotion={reduced} shiny={shiny} appearDelay={inCascade ? Math.min(i, 24) * 0.03 : column * 0.03} />
+      );
     },
-    [lang, reduced],
+    [lang, reduced, shiny],
   );
 
   const count = activeFilterCount(filters);
