@@ -136,6 +136,9 @@ export const fr = {
     language: 'Langue',
   },
   detail: {
+    back: 'Retour à la liste',
+    backHint: 'Retour à la liste (Échap)',
+    neighbors: 'Pokémon précédent et suivant',
     sections: 'Sections de la fiche',
     overview: 'Aperçu',
     stats: 'Statistiques',

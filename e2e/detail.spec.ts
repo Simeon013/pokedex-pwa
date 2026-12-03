@@ -32,11 +32,14 @@ test.describe('Fiche détaillée', () => {
     const settled = () => expect(page.locator('article')).toHaveCount(1);
     await page.goto('/pokemon/25');
     await expect(page.getByRole('heading', { level: 1, name: 'Pikachu' })).toBeVisible();
+    const h1 = (name: string) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/\/pokemon\/26$/);
+    await h1('Raichu');
     await settled();
     await page.keyboard.press('ArrowLeft');
     await expect(page).toHaveURL(/\/pokemon\/25$/);
+    await h1('Pikachu');
     await settled();
     // Une seule pression = un seul Pokémon (la fiche sortante ne réagit plus).
     await page.keyboard.press('ArrowLeft');
@@ -56,6 +59,33 @@ test.describe('Fiche détaillée', () => {
   test('numéro inexistant : page 404', async ({ page }) => {
     await page.goto('/pokemon/99999');
     await expect(page.getByRole('heading', { name: 'Page introuvable' })).toBeVisible();
+  });
+
+  test('retour à la liste en gardant la recherche, même après plusieurs fiches', async ({ page }) => {
+    const settled = () => expect(page.locator('article')).toHaveCount(1);
+    await page.goto('/pokedex');
+    const search = page.getByRole('combobox', { name: 'Rechercher un Pokémon' });
+    await search.fill('pika');
+    await page.keyboard.press('Tab');
+    await page.locator('main').getByRole('link', { name: /Pikachu/ }).first().click();
+    await expect(page).toHaveURL(/\/pokemon\/25$/);
+    await settled();
+    await expect(page.getByRole('heading', { level: 1, name: 'Pikachu' })).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/pokemon\/26$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Raichu' })).toBeVisible();
+    await settled();
+    await page.getByRole('button', { name: 'Retour à la liste' }).click();
+    await expect(page).toHaveURL(/\/pokedex$/);
+    await expect(search).toHaveValue('pika');
+    await expect(page.locator('main').getByRole('link', { name: /Pikachu/ }).first()).toBeVisible();
+  });
+
+  test('retour à la liste depuis un lien direct, avec Échap', async ({ page }) => {
+    await page.goto('/pokemon/4');
+    await expect(page.getByRole('heading', { level: 1, name: 'Salamèche' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/pokedex$/);
   });
 });
 

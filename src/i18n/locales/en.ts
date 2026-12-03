@@ -138,6 +138,9 @@ export const en: Messages = {
     language: 'Language',
   },
   detail: {
+    back: 'Back to the list',
+    backHint: 'Back to the list (Esc)',
+    neighbors: 'Previous and next Pokémon',
     sections: 'Page sections',
     overview: 'Overview',
     stats: 'Base stats',

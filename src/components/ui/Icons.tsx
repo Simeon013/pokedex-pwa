@@ -38,3 +38,8 @@ export const ChevronIcon = ({ className = 'size-4', dir = 'right' as 'left' | 'r
     <path d={dir === 'right' ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} />
   </svg>
 );
+export const ArrowLeftIcon = ({ className = 'size-4' }) => (
+  <svg {...base} className={className} aria-hidden>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </svg>
+);

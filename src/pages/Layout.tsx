@@ -6,6 +6,7 @@ import { Header } from '@/components/Header';
 import { useApplyTheme } from '@/hooks/useApplyTheme';
 import { useT } from '@/i18n';
 import { useHotkey } from '@/hooks/useHotkey';
+import { useTrackListLocation } from '@/hooks/useBackToList';
 import { useIndexStore } from '@/store/pokedexIndex';
 import { useSettings } from '@/store/settings';
 
@@ -14,6 +15,7 @@ export default function Layout() {
   const resolved = useApplyTheme();
   const load = useIndexStore((s) => s.load);
   const location = useLocation();
+  useTrackListLocation();
 
   useEffect(() => {
     void load();

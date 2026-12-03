@@ -36,7 +36,10 @@ test.describe('Sprites et mode shiny', () => {
     await page.goto('/pokedex');
     const link = page.getByRole('link', { name: 'Voir la fiche de Bulbizarre' });
     await link.waitFor();
-    const card = await page.locator('[role=listitem]').first().locator('img').boundingBox();
+    const img = page.locator('[role=listitem]').first().locator('img');
+    // L'image de la carte doit être chargée pour avoir sa taille réelle.
+    await expect.poll(async () => (await img.boundingBox())?.width ?? 0).toBeGreaterThan(50);
+    const card = await img.boundingBox();
     await page.evaluate(() => {
       (window as unknown as { __xs: number[] }).__xs = [];
       const t0 = performance.now();

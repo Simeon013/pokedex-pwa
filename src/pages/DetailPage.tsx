@@ -24,10 +24,11 @@ import { ErrorState } from '@/components/Feedback';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { PokemonImage } from '@/components/PokemonImage';
 import { TypeBadge } from '@/components/TypeBadge';
-import { ChevronIcon } from '@/components/ui/Icons';
+import { ArrowLeftIcon, ChevronIcon } from '@/components/ui/Icons';
 import { displayName } from '@/domain/filters';
 import type { EvolutionNode, IndexEntry, PokemonDetail } from '@/domain/models';
 import { TYPE_COLORS } from '@/domain/typeChart';
+import { useBackToList } from '@/hooks/useBackToList';
 import { useHotkey } from '@/hooks/useHotkey';
 import { useOnline } from '@/hooks/useOnline';
 import { useResource } from '@/hooks/useResource';
@@ -157,12 +158,17 @@ export default function DetailPage() {
     return () => clearTimeout(timer);
   }, [detail.status, prev, next]);
 
-  const goPrev = () => prev && navigate(`/pokemon/${prev.id}`);
-  const goNext = () => next && navigate(`/pokemon/${next.id}`);
   // Pendant une transition, la fiche sortante reste montée : elle ne doit plus réagir.
+  // `useIsPresent` ne suffit pas (son écouteur peut survivre un instant) : on vérifie aussi l'URL réelle.
   const present = useIsPresent();
+  const isCurrent = () => present && window.location.pathname.endsWith(`/pokemon/${param}`);
+  const goPrev = () => isCurrent() && prev && navigate(`/pokemon/${prev.id}`);
+  const goNext = () => isCurrent() && next && navigate(`/pokemon/${next.id}`);
   useHotkey('ArrowLeft', goPrev, { enabled: present });
   useHotkey('ArrowRight', goNext, { enabled: present });
+  const backToList = useBackToList();
+  const goBack = () => isCurrent() && backToList();
+  useHotkey('Escape', goBack, { enabled: present });
   const swipeRef = useSwipe<HTMLElement>({ onLeft: goNext, onRight: goPrev, enabled: present });
 
   useEffect(() => {
@@ -184,7 +190,16 @@ export default function DetailPage() {
 
   return (
     <article ref={swipeRef} className="mx-auto max-w-6xl px-4 pt-5 pb-20 sm:px-6">
-      <nav className="mb-4 grid grid-cols-2 gap-2" aria-label="Pokémon">
+      <button
+        type="button"
+        onClick={goBack}
+        title={t('detail.backHint')}
+        className="mb-3 inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-fg transition-colors hover:bg-surface-2"
+      >
+        <ArrowLeftIcon />
+        {t('detail.back')}
+      </button>
+      <nav className="mb-4 grid grid-cols-2 gap-2" aria-label={t('detail.neighbors')}>
         <div className="flex min-w-0">
           <NeighborLink entry={prev} dir="left" />
         </div>
