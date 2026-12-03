@@ -16,6 +16,7 @@ export interface CacheRecord {
 
 export interface GeometryRecord {
   key: string;
+  mode?: 'relief' | 'voxel';
   positions: ArrayBuffer;
   normals: ArrayBuffer;
   colors: ArrayBuffer;

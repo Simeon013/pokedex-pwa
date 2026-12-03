@@ -37,7 +37,9 @@ export function useSwipe<T extends HTMLElement>({ onLeft, onRight, threshold = 7
 
     const onStart = (e: TouchEvent) => {
       const t = e.touches[0];
-      active = e.touches.length === 1 && !!t && !scrollsX(e.target);
+      // Les zones interactives (scène 3D…) gèrent elles-mêmes leurs gestes.
+      const own = e.target instanceof Element && !!e.target.closest('[data-no-swipe]');
+      active = e.touches.length === 1 && !!t && !own && !scrollsX(e.target);
       if (!t) return;
       startX = t.clientX;
       startY = t.clientY;

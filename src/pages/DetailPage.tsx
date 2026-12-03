@@ -221,7 +221,7 @@ export default function DetailPage() {
           {formatDexNumber(entry?.speciesId ?? d?.speciesId ?? id).slice(1)}
         </span>
         <div className="relative grid items-center gap-6 md:grid-cols-[1fr_1.15fr]">
-          <SpriteViewer id={id} name={name} sprites={d?.sprites} glow={color.glow} />
+          <SpriteViewer id={id} name={name} sprites={d?.sprites} glow={color.glow} typeColors={[color.bg, accent2.bg]} />
           <div className="min-w-0">
             <p className="font-mono text-sm font-semibold text-muted">{formatDexNumber(entry?.speciesId ?? d?.speciesId ?? id)}</p>
             <div className="flex items-start gap-2">

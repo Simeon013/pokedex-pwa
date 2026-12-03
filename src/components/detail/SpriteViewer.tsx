@@ -3,16 +3,26 @@
  * - vues officiel / HOME / animé (GIF) / pixel, face ou dos, mâle ou femelle ;
  * - bascule shiny (globale, touche S) avec fondu enchaîné et gerbe d'étoiles ;
  * - légère parallaxe qui suit le pointeur (souris uniquement, désactivée si animations réduites) ;
- * - `layoutId` partagé avec la carte de la liste pour la transition « sprite qui vole ».
+ * - `layoutId` partagé avec la carte de la liste pour la transition « sprite qui vole » ;
+ * - vue « 3D » : modèle procédural (chargé à la demande), avec repli 2D si l'appareil est trop lent.
  */
 import { AnimatePresence, m, useIsPresent, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { SpriteUrls } from '@/domain/models';
 import { artworkUrl, availableViews, hasBack, hasFemaleVariant, PIXEL_VIEWS, pixelSpriteUrl, spriteFor, type SpriteView } from '@/domain/sprites';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useT } from '@/i18n';
 import { useSettings } from '@/store/settings';
 import { SparkleIcon, Sparkles } from '../Sparkles';
+import type { ModelMode } from '@/three/buildGeometry';
+import { decline3d, effectiveQuality, is3dAvailable } from '@/three/capabilities';
+
+const PokemonModel3D = lazy(() => import('@/three/PokemonModel3D'));
+
+type StageView = SpriteView | '3d';
+/** Dernière vue et dernier rendu 3D choisis : conservés d'une fiche à l'autre pendant la session. */
+let lastView: StageView = 'artwork';
+let lastMode: ModelMode = 'relief';
 
 interface Props {
   id: number;
@@ -20,6 +30,8 @@ interface Props {
   /** Visuels de la fiche ; absents pendant le chargement (on affiche l'artwork dérivé de l'id). */
   sprites: SpriteUrls | undefined;
   glow: string;
+  /** Couleurs des types (fond de la scène 3D). */
+  typeColors: [string, string];
 }
 
 function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: Array<{ value: T; label: string }>; onChange: (v: T) => void }) {
@@ -82,32 +94,48 @@ function StageImage({ src, alt, view, reduced, onError, unavailable }: StageImag
   );
 }
 
-export function SpriteViewer({ id, name, sprites, glow }: Props) {
+export function SpriteViewer({ id, name, sprites, glow, typeColors }: Props) {
   const t = useT();
   const reduced = useReducedMotion();
   const shiny = useSettings((s) => s.shiny);
   const toggleShiny = useSettings((s) => s.toggleShiny);
-  const [view, setView] = useState<SpriteView>('artwork');
+  const enable3d = useSettings((s) => s.enable3d);
+  const quality3d = useSettings((s) => s.quality3d);
+  const [view, setViewState] = useState<StageView>(lastView);
+  const setView = (v: StageView) => {
+    lastView = v;
+    setViewState(v);
+    setNotice(null);
+  };
+  const [mode, setModeState] = useState<ModelMode>(lastMode);
+  const setMode = (v: ModelMode) => {
+    lastMode = v;
+    setModeState(v);
+  };
+  const [notice, setNotice] = useState<'slow' | 'error' | null>(null);
   const [back, setBack] = useState(false);
   const [female, setFemale] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
 
   // Nouveau Pokémon : on revient à l'artwork de face si la vue courante n'existe pas.
-  const views = sprites ? availableViews(sprites) : (['artwork'] as SpriteView[]);
+  const can3d = enable3d && is3dAvailable();
+  const views: StageView[] = [...(sprites ? availableViews(sprites) : (['artwork'] as SpriteView[])), ...(can3d ? (['3d'] as const) : [])];
+  const show3d = view === '3d' && can3d;
+  const view2d: SpriteView = view === '3d' ? 'artwork' : view;
   useEffect(() => {
-    if (!views.includes(view)) setView('artwork');
+    if (sprites && !views.includes(view)) setView('artwork');
     setBack(false);
     setFemale(false);
-  }, [id]);
+  }, [id, sprites]);
 
-  const canBack = sprites ? hasBack(sprites, view) : false;
-  const canFemale = sprites ? hasFemaleVariant(sprites, view) : false;
+  const canBack = sprites && !show3d ? hasBack(sprites, view2d) : false;
+  const canFemale = sprites && !show3d ? hasFemaleVariant(sprites, view2d) : false;
   const choice = { shiny, back: back && canBack, female: female && canFemale };
-  const src = sprites ? spriteFor(sprites, view, choice) : artworkUrl(id, shiny);
+  const src = sprites ? spriteFor(sprites, view2d, choice) : artworkUrl(id, shiny);
   // Repli si une URL ne charge pas (artwork absent pour certaines formes) : rendu HOME, puis sprite pixel.
   const [failed, setFailed] = useState<string | null>(null);
-  const fallback = view === 'artwork' ? (shiny ? (sprites?.homeShiny ?? pixelSpriteUrl(id, true)) : (sprites?.home ?? pixelSpriteUrl(id))) : null;
+  const fallback = view2d === 'artwork' ? (shiny ? (sprites?.homeShiny ?? pixelSpriteUrl(id, true)) : (sprites?.home ?? pixelSpriteUrl(id))) : null;
   const shown = src && src === failed ? fallback : src;
 
   // Gerbe d'étoiles à chaque activation, quelle qu'en soit l'origine (bouton, en-tête, touche S).
@@ -127,7 +155,7 @@ export function SpriteViewer({ id, name, sprites, glow }: Props) {
   const ry = useSpring(useTransform(px, [-0.5, 0.5], [-9, 9]), { stiffness: 150, damping: 18 });
   const tx = useSpring(useTransform(px, [-0.5, 0.5], [-10, 10]), { stiffness: 150, damping: 18 });
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (reduced || e.pointerType !== 'mouse' || !stageRef.current) return;
+    if (reduced || show3d || e.pointerType !== 'mouse' || !stageRef.current) return;
     const r = stageRef.current.getBoundingClientRect();
     px.set((e.clientX - r.left) / r.width - 0.5);
     py.set((e.clientY - r.top) / r.height - 0.5);
@@ -136,6 +164,16 @@ export function SpriteViewer({ id, name, sprites, glow }: Props) {
     px.set(0);
     py.set(0);
   };
+
+  // Repli 2D : sprite animé s'il existe, sinon artwork ; plus de 3D cette session si trop lent.
+  const on3dFallback = (reason: 'slow' | 'error') => {
+    if (reason === 'slow') decline3d();
+    const next: SpriteView = sprites && availableViews(sprites).includes('animated') ? 'animated' : 'artwork';
+    lastView = next;
+    setViewState(next);
+    setNotice(reason);
+  };
+  const modelUrl = (sprites ? (spriteFor(sprites, 'artwork', { shiny, back: false, female: false }) ?? (shiny ? sprites.homeShiny : sprites.home)) : null) ?? artworkUrl(id, shiny);
 
   const viewLabel = t(`sprite.${view}`);
   const alt = t(shiny ? 'sprite.altShiny' : 'sprite.alt', { name, view: viewLabel });
@@ -159,19 +197,36 @@ export function SpriteViewer({ id, name, sprites, glow }: Props) {
           data-sprite-stage
           layoutId={reduced ? undefined : `sprite-${id}`}
           transition={{ layout: { type: 'spring', stiffness: 170, damping: 24, mass: 0.9 } }}
-          className="relative size-full" style={reduced ? undefined : { rotateX: rx, rotateY: ry, x: tx }}>
+          className="relative size-full" style={reduced || show3d ? undefined : { rotateX: rx, rotateY: ry, x: tx }}>
+          {show3d ? (
+            <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-muted" role="status">{t('sprite.loading3d')}</div>}>
+              <PokemonModel3D
+                id={id}
+                url={modelUrl}
+                shiny={shiny}
+                mode={mode}
+                quality={effectiveQuality(quality3d)}
+                reduced={reduced}
+                colors={typeColors}
+                label={alt}
+                labels={{ loading: t('sprite.loading3d'), reset: t('sprite.reset3d'), hint: t('sprite.hint3d') }}
+                onFallback={on3dFallback}
+              />
+            </Suspense>
+          ) : (
           <AnimatePresence mode="popLayout" initial={false}>
             <StageImage
               // Clé = URL affichée : l'arrivée des données (même artwork) ne relance pas le fondu.
               key={shown ?? `none-${view}`}
               src={shown}
               alt={alt}
-              view={view}
+              view={view2d}
               reduced={reduced}
               onError={() => shown && setFailed(shown)}
               unavailable={t('sprite.unavailable')}
             />
           </AnimatePresence>
+          )}
         </m.div>
         <Sparkles active={shiny} burstKey={burstKey} />
       </div>
@@ -183,6 +238,17 @@ export function SpriteViewer({ id, name, sprites, glow }: Props) {
             value={view}
             onChange={setView}
             options={views.map((v) => ({ value: v, label: t(`sprite.${v}`) }))}
+          />
+        )}
+        {show3d && (
+          <Segmented
+            label={t('sprite.mode3d')}
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'relief', label: t('sprite.relief') },
+              { value: 'voxel', label: t('sprite.voxel') },
+            ]}
           />
         )}
         {canBack && (
@@ -230,6 +296,11 @@ export function SpriteViewer({ id, name, sprites, glow }: Props) {
           )}
         </button>
       </div>
+      {notice && (
+        <p role="status" className="max-w-sm text-center text-xs text-muted">
+          {t(notice === 'slow' ? 'sprite.fallback3d' : 'sprite.error3d')}
+        </p>
+      )}
     </div>
   );
 }
