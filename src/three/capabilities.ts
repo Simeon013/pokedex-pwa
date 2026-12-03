@@ -7,6 +7,12 @@
  */
 import type { ModelQuality } from './buildGeometry';
 
+/**
+ * Interrupteur global de la 3D. Désactivée : le rendu procédural depuis l'artwork n'est pas
+ * jugé assez beau. Le code reste en place pour une future source de vrais modèles 3D.
+ */
+export const FEATURE_3D = false;
+
 export type GpuTier = 'none' | 'low' | 'high';
 
 let cached: GpuTier | null = null;
@@ -38,7 +44,7 @@ function probe(): GpuTier {
 }
 
 export function is3dAvailable(): boolean {
-  return !declined && detectGpuTier() !== 'none';
+  return FEATURE_3D && !declined && detectGpuTier() !== 'none';
 }
 
 export function decline3d() {

@@ -2,12 +2,13 @@
 
 Pokédex complet, animé et utilisable hors ligne : les 1 025 espèces et leurs formes alternatives
 (Méga, Gigamax, régionales…), avec recherche instantanée, filtres, favoris, fiches détaillées,
-cris, sprites animés, mode shiny et modèles 3D procéduraux.
+cris, sprites animés et mode shiny.
 
 **Démo :** https://simeon013.github.io/pokedex-pwa/
 
 > Projet en cours de développement, par étapes. Fait : données et cache (1), liste et recherche (2),
-> fiche détaillée et cris (3), sprites animés et shiny (4), 3D procédurale (5).
+> fiche détaillée et cris (3), sprites animés et shiny (4). La 3D procédurale (5) est écrite
+> mais masquée (`FEATURE_3D` dans `src/three/capabilities.ts`) : rendu jugé insuffisant.
 > À venir : collection, comparateur et PWA (6), finitions et accessibilité (7).
 
 ## Stack
@@ -30,7 +31,9 @@ npm run build        # build de production dans dist/
 npm run build:index  # régénère public/data/index.json depuis PokeAPI
 ```
 
-## Module 3D (`src/three/`)
+## Module 3D (`src/three/`) — masqué
+
+Désactivé par `FEATURE_3D = false` : le code n'est plus chargé ni proposé dans l'interface.
 
 Aucun modèle 3D officiel n'existe en accès libre : chaque modèle est **généré à partir de l'artwork**.
 

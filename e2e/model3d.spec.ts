@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Modèle 3D procédural', () => {
+// La 3D est masquée (FEATURE_3D = false) : on vérifie seulement qu'elle n'est pas proposée.
+test('la vue 3D n’est pas proposée', async ({ page }) => {
+  await page.goto('/pokemon/25');
+  await expect(page.getByRole('button', { name: 'Officiel' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '3D', exact: true })).toHaveCount(0);
+});
+
+
+test.describe.skip('Modèle 3D procédural', () => {
   test('génère le modèle, bascule en voxels, puis le relit depuis le cache', async ({ page }) => {
     await page.goto('/pokemon/25');
     await expect(page.getByRole('heading', { level: 1, name: 'Pikachu' })).toBeVisible();
