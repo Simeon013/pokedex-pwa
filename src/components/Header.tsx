@@ -1,4 +1,5 @@
-import { Link, NavLink } from 'react-router';
+import { Link } from 'react-router';
+import { DesktopNav } from './Navigation';
 import type { Lang } from '@/domain/models';
 import { LANG_LABELS, useT } from '@/i18n';
 import { LANGS } from '@/domain/models';
@@ -19,23 +20,12 @@ export function Header({ resolvedTheme }: { resolvedTheme: 'dark' | 'light' }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/70 backdrop-blur-xl backdrop-saturate-150">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3 sm:gap-3 sm:px-6">
-        <Link to="/pokedex" className="flex shrink-0 items-center gap-2 rounded-xl" aria-label={t('app.title')}>
+        <Link to="/" className="flex shrink-0 items-center gap-2 rounded-xl" aria-label={t('app.title')}>
           <Logo className="size-8" />
           <span className="hidden text-lg font-extrabold tracking-tight sm:block">{t('app.title')}</span>
         </Link>
 
-        <nav aria-label={t('nav.main')} className="hidden lg:block">
-          <ul className="flex gap-1">
-            <li>
-              <NavLink
-                to="/pokedex"
-                className={({ isActive }) => `rounded-xl px-3 py-2 text-sm font-semibold ${isActive ? 'bg-surface-2' : 'text-muted hover:text-fg'}`}
-              >
-                {t('nav.pokedex')}
-              </NavLink>
-            </li>
-          </ul>
-        </nav>
+        <DesktopNav />
 
         <div className="mx-auto w-full min-w-0 max-w-xl">
           <SearchBar />

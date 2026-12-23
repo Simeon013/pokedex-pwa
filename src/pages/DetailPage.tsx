@@ -10,6 +10,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '@/api/pokeapi';
 import { loadEvolution, loadPokemonDetail, prefetchDetails } from '@/api/queries';
 import { Abilities } from '@/components/detail/Abilities';
+import { CollectionMarks } from '@/components/detail/CollectionMarks';
 import { CryPlayer } from '@/components/detail/CryPlayer';
 import { SpriteViewer } from '@/components/detail/SpriteViewer';
 import { Encounters, GamesList } from '@/components/detail/Encounters';
@@ -254,6 +255,7 @@ export default function DetailPage() {
                 <div className="shimmer h-12 w-full rounded-full" />
               )}
             </div>
+            <CollectionMarks id={id} />
           </div>
         </div>
       </section>

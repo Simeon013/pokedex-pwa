@@ -3,6 +3,8 @@ import { ScrollRestoration, useLocation } from 'react-router';
 import { AnimatedOutlet } from '@/components/AnimatedOutlet';
 import { ErrorBoundary, OfflineBanner } from '@/components/Feedback';
 import { Header } from '@/components/Header';
+import { BottomNav } from '@/components/Navigation';
+import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { useApplyTheme } from '@/hooks/useApplyTheme';
 import { useT } from '@/i18n';
 import { useHotkey } from '@/hooks/useHotkey';
@@ -34,12 +36,14 @@ export default function Layout() {
         {t('app.skipToContent')}
       </a>
       <Header resolvedTheme={resolved} />
-      <main id="main" tabIndex={-1} className="outline-none">
+      <main id="main" tabIndex={-1} className="pb-20 outline-none lg:pb-0">
         <ErrorBoundary resetKey={location.pathname}>
           <AnimatedOutlet />
         </ErrorBoundary>
       </main>
+      <BottomNav />
       <OfflineBanner />
+      <UpdatePrompt />
       <ScrollRestoration />
     </>
   );

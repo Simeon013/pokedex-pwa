@@ -2,8 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('Liste et recherche', () => {
   test('affiche la grille virtualisée en français', async ({ page }) => {
-    await page.goto('/');
-    await expect(page).toHaveURL(/\/pokedex$/);
+    await page.goto('/pokedex');
     await expect(page.getByText(/^1\s?025 Pokémon$/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Voir la fiche de Bulbizarre' })).toBeVisible();
     // Virtualisation : bien moins de cartes dans le DOM que de Pokémon.

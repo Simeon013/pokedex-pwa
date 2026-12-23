@@ -20,7 +20,7 @@ const currentIdx = (): number | null => {
 export function useTrackListLocation() {
   const location = useLocation();
   useEffect(() => {
-    if (location.pathname === '/pokedex' || location.pathname === '/') listIdx = currentIdx();
+    if (location.pathname === '/pokedex') listIdx = currentIdx();
   }, [location]);
 }
 

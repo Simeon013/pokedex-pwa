@@ -1,20 +1,21 @@
 # Pokédex PWA
 
 Pokédex complet, animé et utilisable hors ligne : les 1 025 espèces et leurs formes alternatives
-(Méga, Gigamax, régionales…), avec recherche instantanée, filtres, favoris, fiches détaillées,
-cris, sprites animés et mode shiny.
+(Méga, Gigamax, régionales…), avec recherche instantanée, filtres, fiches détaillées, cris,
+sprites animés, mode shiny, collection personnelle, comparateur, et installation en application
+hors ligne (PWA).
 
 **Démo :** https://simeon013.github.io/pokedex-pwa/
 
 > Projet en cours de développement, par étapes. Fait : données et cache (1), liste et recherche (2),
-> fiche détaillée et cris (3), sprites animés et shiny (4). La 3D procédurale (5) est écrite
-> mais masquée (`FEATURE_3D` dans `src/three/capabilities.ts`) : rendu jugé insuffisant.
-> À venir : collection, comparateur et PWA (6), finitions et accessibilité (7).
+> fiche détaillée et cris (3), sprites animés et shiny (4), collection, comparateur et PWA (6).
+> La 3D procédurale (5) est écrite mais masquée (`FEATURE_3D` dans `src/three/capabilities.ts`) :
+> rendu jugé insuffisant. À venir : finitions et accessibilité (7).
 
 ## Stack
 
 React 19 · Vite · TypeScript strict · Tailwind CSS 4 · Framer Motion · Zustand · React Router ·
-Dexie (IndexedDB) · TanStack Virtual · React Three Fiber + drei · Comlink · vite-plugin-pwa (étape 6) ·
+Dexie (IndexedDB) · TanStack Virtual · React Three Fiber + drei · Comlink · vite-plugin-pwa (Workbox) ·
 Vitest · Playwright. Données : [PokeAPI](https://pokeapi.co), avec repli automatique sur son
 miroir statique [PokeAPI/api-data](https://github.com/PokeAPI/api-data).
 
@@ -30,6 +31,29 @@ npm run test:e2e     # parcours navigateur (Playwright)
 npm run build        # build de production dans dist/
 npm run build:index  # régénère public/data/index.json depuis PokeAPI
 ```
+
+## Pages
+
+| Route | Contenu |
+| --- | --- |
+| `/` | Accueil : Pokémon du jour (le même pour tous ce jour-là), raccourcis, aperçu de la collection. |
+| `/pokedex` | Liste virtualisée, recherche, filtres, tri. |
+| `/pokemon/:id` | Fiche complète ; boutons Vu / Capturé / Shiny obtenu, favori, lien « Comparer ». |
+| `/collection` | Anneaux de complétion, progression par région, listes, export / import JSON. |
+| `/compare?ids=6,9` | Jusqu'à 4 Pokémon : radar des stats, tableau (meilleures valeurs), faiblesses. URL partageable. |
+| `/settings` | Thème, langue, animations, son, cache hors ligne, installation. |
+
+Chaque page est un fichier JavaScript séparé, chargé à la navigation.
+
+## Hors ligne (PWA)
+
+- Manifeste (nom, icônes dont une « maskable », raccourcis) et service worker générés par vite-plugin-pwa.
+- **Précache** : l'application et l'index des 1 351 Pokémon sont disponibles hors ligne dès la première visite.
+- **Cache à l'usage** : artworks, sprites et cris en *cache first* (90 jours) ; données JSON en
+  *stale-while-revalidate*. Les fiches normalisées sont aussi gardées dans IndexedDB (Dexie).
+- Nouvelle version : un bandeau propose « Mettre à jour » (jamais de rechargement imposé).
+- Réglages : espace utilisé, vidage du cache, demande de stockage persistant, bouton d'installation
+  (Chrome, Edge, Android ; sur iOS, « Ajouter à l'écran d'accueil » dans Safari).
 
 ## Module 3D (`src/three/`) — masqué
 

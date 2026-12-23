@@ -23,7 +23,7 @@ export function OfflineBanner() {
 
   const message = !online ? t('app.offline') : showBack ? t('app.backOnline') : null;
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[70] flex justify-center px-4">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-[70] lg:bottom-4 flex justify-center px-4">
       <AnimatePresence>
         {message && (
           <m.p
