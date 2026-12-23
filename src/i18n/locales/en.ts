@@ -281,6 +281,8 @@ export const en: Messages = {
     'fast-then-very-slow': 'Fluctuating',
   },
   evo: {
+    formsLabel: 'Forms',
+    baseForms: 'Standard',
     level: 'Level {n}',
     item: 'Use {item}',
     heldItem: 'Holding {item}',

@@ -38,7 +38,7 @@ npm run build:index  # régénère public/data/ (index, noms traduits, attaques)
 | --- | --- |
 | `/` | Accueil : Pokémon du jour (le même pour tous ce jour-là), raccourcis, aperçu de la collection. |
 | `/pokedex` | Liste virtualisée, recherche, filtres, tri. |
-| `/pokemon/:id` | Fiche complète, dont les **attaques** apprises par jeu (niveau, CT, œuf, maître, autres : type, catégorie, puissance, précision, PP, description), tableau triable ; boutons Vu / Capturé / Shiny obtenu, favori, lien « Comparer ». |
+| `/pokemon/:id` | Fiche complète, dont l'**arbre d'évolution** (conditions avec icônes et image des objets, branches, choix des formes régionales : Raichu d'Alola, Typhlosion de Hisui… ; au clic, l'image vole jusqu'à la fiche suivante) et les **attaques** apprises par jeu (niveau, CT, œuf, maître, autres : type, catégorie, puissance, précision, PP, description), tableau triable ; boutons Vu / Capturé / Shiny obtenu, favori, lien « Comparer ». |
 | `/collection` | Anneaux de complétion, progression par région, listes, export / import JSON. |
 | `/team` | **Équipes** : 6 Pokémon avec talent, objet tenu et 4 attaques chacun (parmi celles qu'il peut apprendre), plusieurs équipes enregistrées, ordre modifiable. Analyse : faiblesses communes, tableau défensif type × membre, couverture offensive d'après les attaques choisies. Talents et objets qui changent les dégâts pris en compte (Lévitation, Absorb Eau, Filtre, Garde Mystik, Ballon, baies anti-type…, marqués d'un point orange). Partage par lien (`/team?t=25:thunderbolt.surf:static:light-ball,6&n=Kanto`) avec import. Bouton « Ajouter à l'équipe » sur chaque fiche. |
 | `/quiz` | **Quiz « Quel est ce Pokémon ? »** : silhouette à deviner, 4 propositions (touches 1 à 4) ou nom à taper (français ou anglais, accents et une faute tolérés). 10 ou 20 questions, générations au choix, indice (types et première lettre) à 1 point au lieu de 2, cri à la révélation, record par mode. |
@@ -175,6 +175,9 @@ servir `index.html` pour toutes les routes (application monopage).
   que sur GitHub Pages (pages statiques générées) et seulement en français. Sur Vercel et Netlify,
   toutes les adresses servent `index.html` (aperçu générique). Le mode présentation
   (`/present/25`) a aussi ses pages (~6 Ko, sans instantané).
+- **Formes régionales dans les évolutions** : le choix « Alola / Galar / Hisui / Paldea » remplace
+  chaque Pokémon de la chaîne par sa forme de la région quand elle existe ; les conditions restent
+  celles de PokeAPI, données pour les formes habituelles (souvent identiques, parfois liées au jeu).
 - **Attaques** : puissance, précision et PP sont les valeurs actuelles, même pour un jeu ancien
   (PokeAPI ne donne les anciennes valeurs que partiellement). Les numéros de CT ne sont pas
   affichés. Les attaques « Obscur » de Colosseum / XD ne sont pas reprises. Pour Pokémon

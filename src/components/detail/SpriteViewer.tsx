@@ -7,13 +7,14 @@
  * - vue « 3D » : modèle procédural (chargé à la demande), avec repli 2D si l'appareil est trop lent.
  */
 import { AnimatePresence, m, useIsPresent, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import type { SpriteUrls } from '@/domain/models';
 import { artworkUrl, availableViews, optimizedUrl, hasBack, hasFemaleVariant, PIXEL_VIEWS, pixelSpriteUrl, spriteFor, type SpriteView } from '@/domain/sprites';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useT } from '@/i18n';
 import { useSettings } from '@/store/settings';
 import { SparkleIcon, Sparkles } from '../Sparkles';
+import { landSpriteFlight } from '../spriteFlight';
 import type { ModelMode } from '@/three/buildGeometry';
 import { decline3d, effectiveQuality, is3dAvailable } from '@/three/capabilities';
 
@@ -141,6 +142,11 @@ export function SpriteViewer({ id, name, sprites, glow, typeColors }: Props) {
   const shown = !src ? null : failed === light && light !== src ? src : failed === src ? fallback : light;
 
   // Gerbe d'étoiles à chaque activation, quelle qu'en soit l'origine (bouton, en-tête, touche S).
+  // Arrivée depuis l'arbre d'évolution : l'image vole depuis sa vignette.
+  // Effet de mise en page : l'image est cachée avant d'être peinte à sa place finale.
+  useLayoutEffect(() => {
+    if (stageRef.current) landSpriteFlight(id, stageRef.current);
+  }, [id]);
   const firstRender = useRef(true);
   useEffect(() => {
     if (firstRender.current) {

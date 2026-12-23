@@ -104,3 +104,43 @@ export function findNode(root: EvolutionNode, speciesId: number): EvolutionNode 
 export function countNodes(root: EvolutionNode): number {
   return 1 + root.children.reduce((n, c) => n + countNodes(c), 0);
 }
+
+/* ---------- Formes régionales ---------- */
+
+export type FormRegion = 'alola' | 'galar' | 'hisui' | 'paldea';
+const REGION_SLUG = /-(alola|galar|hisui|paldea)(?:-|$)/;
+
+/**
+ * Formes régionales par espèce : `variants.get(26)` → `{ alola: 10100 }`.
+ * Formes spéciales écartées (Totem, Pikachu casquette, Darmanitan Transe) ; pour plusieurs
+ * formes d'une même région (Tauros de Paldea), la première.
+ */
+export function regionalVariants(entries: ReadonlyArray<{ id: number; speciesId: number; slug: string; formKind?: string }>): Map<number, Partial<Record<FormRegion, number>>> {
+  const out = new Map<number, Partial<Record<FormRegion, number>>>();
+  for (const e of [...entries].sort((a, b) => a.id - b.id)) {
+    if (e.formKind !== 'regional' || /totem|-cap|zen/.test(e.slug)) continue;
+    const region = REGION_SLUG.exec(e.slug)?.[1] as FormRegion | undefined;
+    if (!region) continue;
+    const forms = out.get(e.speciesId) ?? {};
+    forms[region] ??= e.id;
+    out.set(e.speciesId, forms);
+  }
+  return out;
+}
+
+/** Régions dont au moins un membre de la chaîne a une forme régionale, dans l'ordre des jeux. */
+export function chainRegions(root: EvolutionNode, variants: ReadonlyMap<number, Partial<Record<FormRegion, number>>>): FormRegion[] {
+  const found = new Set<FormRegion>();
+  const walk = (n: EvolutionNode) => {
+    for (const r of Object.keys(variants.get(n.speciesId) ?? {})) found.add(r as FormRegion);
+    n.children.forEach(walk);
+  };
+  walk(root);
+  return (['alola', 'galar', 'hisui', 'paldea'] as const).filter((r) => found.has(r));
+}
+
+/** Région de la forme affichée sur une fiche (null pour une forme normale). */
+export function regionOfForm(id: number, variants: ReadonlyMap<number, Partial<Record<FormRegion, number>>>): FormRegion | null {
+  for (const forms of variants.values()) for (const [r, fid] of Object.entries(forms)) if (fid === id) return r as FormRegion;
+  return null;
+}

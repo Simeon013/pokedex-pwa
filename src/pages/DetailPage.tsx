@@ -74,7 +74,7 @@ function NeighborLink({ entry, dir }: { entry: IndexEntry | undefined; dir: 'lef
   );
 }
 
-function EvolutionSection({ chainId, speciesId }: { chainId: number | null; speciesId: number }) {
+function EvolutionSection({ chainId, speciesId, pokemonId }: { chainId: number | null; speciesId: number; pokemonId: number }) {
   const t = useT();
   const evo = useResource<EvolutionNode>(chainId ? `evolution:${chainId}` : null, (o) => loadEvolution(chainId ?? 0, o));
   return (
@@ -91,7 +91,7 @@ function EvolutionSection({ chainId, speciesId }: { chainId: number | null; spec
           </button>
         </p>
       ) : (
-        <EvolutionTree root={evo.data} currentSpeciesId={speciesId} />
+        <EvolutionTree root={evo.data} currentSpeciesId={speciesId} currentId={pokemonId} />
       )}
     </Section>
   );
@@ -148,7 +148,7 @@ function DetailSections({ d }: { d: PokemonDetail }) {
       )}
       {stage >= 3 && (
         <div className="min-w-0 lg:col-span-2">
-          <EvolutionSection chainId={d.evolutionChainId} speciesId={d.speciesId} />
+          <EvolutionSection chainId={d.evolutionChainId} speciesId={d.speciesId} pokemonId={d.id} />
         </div>
       )}
       {stage >= 4 && (

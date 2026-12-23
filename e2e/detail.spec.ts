@@ -20,6 +20,7 @@ test.describe('Fiche détaillée', () => {
 
   test('évolutions ramifiées d’Évoli avec conditions', async ({ page }) => {
     await page.goto('/pokemon/133');
+    await expect(page.locator('#shell')).toHaveCount(0);
     const evo = page.locator('#evolution');
     await evo.scrollIntoViewIfNeeded();
     await expect(evo.getByRole('link')).toHaveCount(9);
@@ -60,6 +61,28 @@ test.describe('Fiche détaillée', () => {
     await page.goto('/pokemon/99999');
     await expect(page.getByRole('heading', { name: 'Page introuvable' })).toBeVisible();
     await expect(page).toHaveTitle('Page introuvable – Pokédex');
+  });
+
+  test('évolutions : formes régionales, icônes, clic vers la fiche', async ({ page }) => {
+    await page.goto('/pokemon/25');
+    await expect(page.locator('#shell')).toHaveCount(0);
+    const evo = page.locator('#evolution');
+    await expect(evo.getByRole('button', { name: 'Alola' })).toBeAttached();
+    const alola = evo.getByRole('button', { name: 'Alola' });
+    await expect(evo.getByRole('button', { name: 'Habituelles' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(evo.getByRole('link', { name: /^#0026\s*Raichu\b/ })).toHaveAttribute('href', /\/pokemon\/26$/);
+    await alola.click();
+    await expect(alola).toHaveAttribute('aria-pressed', 'true');
+    const alolan = evo.getByRole('link', { name: /Raichu d’Alola/ });
+    await expect(alolan).toHaveAttribute('href', /\/pokemon\/10100$/);
+    // Objet : image de la Pierre Foudre dans la condition.
+    await expect(evo.locator('img[src*="items/thunder-stone.png"]')).toHaveCount(1);
+    await alolan.click();
+    await expect(page).toHaveURL(/\/pokemon\/10100$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Raichu d’Alola' })).toBeVisible();
+    // Sur la fiche d'une forme d'Alola, l'arbre montre d'emblée les formes d'Alola.
+    await expect(page.locator('#evolution').getByRole('button', { name: 'Alola' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#evolution').getByRole('link', { name: /Raichu d’Alola/ })).toHaveAttribute('aria-current', 'page');
   });
 
   test('titre de l’onglet propre à chaque page', async ({ page }) => {

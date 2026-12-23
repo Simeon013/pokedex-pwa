@@ -279,6 +279,8 @@ export const fr = {
     'fast-then-very-slow': 'Fluctuante',
   },
   evo: {
+    formsLabel: 'Formes',
+    baseForms: 'Habituelles',
     level: 'Niveau {n}',
     item: 'Utiliser {item}',
     heldItem: 'En tenant {item}',

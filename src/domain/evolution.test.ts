@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChainLink, EvolutionChain, EvolutionDetail } from '@/api/types';
-import { buildEvolutionTree, conditionsFromDetail, countNodes, evolutionStages, findNode } from './evolution';
+import type { EvolutionNode } from './models';
+import { buildEvolutionTree, chainRegions, conditionsFromDetail, countNodes, evolutionStages, findNode, regionalVariants, regionOfForm } from './evolution';
 
 const res = (name: string, kind = 'item', id = 1) => ({ name, url: `https://pokeapi.co/api/v2/${kind}/${id}/` });
 
@@ -91,5 +92,35 @@ describe('fusion des lieux', () => {
     expect(dedupeMethods([{ trigger: 'level-up', conditions: [{ kind: 'location', location: 'mt-coronet' }] }])[0]?.conditions).toEqual([
       { kind: 'location', location: 'mt-coronet' },
     ]);
+  });
+});
+
+describe('formes régionales', () => {
+  const entries = [
+    { id: 25, speciesId: 25, slug: 'pikachu', formKind: 'default' },
+    { id: 26, speciesId: 26, slug: 'raichu', formKind: 'default' },
+    { id: 10099, speciesId: 25, slug: 'pikachu-alola-cap', formKind: 'regional' },
+    { id: 10100, speciesId: 26, slug: 'raichu-alola', formKind: 'regional' },
+    { id: 10250, speciesId: 128, slug: 'tauros-paldea-combat-breed', formKind: 'regional' },
+    { id: 10251, speciesId: 128, slug: 'tauros-paldea-blaze-breed', formKind: 'regional' },
+    { id: 10093, speciesId: 20, slug: 'raticate-totem-alola', formKind: 'regional' },
+    { id: 10034, speciesId: 6, slug: 'charizard-mega-x', formKind: 'mega' },
+  ];
+  const variants = regionalVariants(entries);
+
+  it('par espèce, sans formes spéciales, première forme par région', () => {
+    expect(variants.get(26)).toEqual({ alola: 10100 });
+    expect(variants.has(25)).toBe(false);
+    expect(variants.get(128)).toEqual({ paldea: 10250 });
+    expect(variants.has(20)).toBe(false);
+    expect(variants.has(6)).toBe(false);
+  });
+
+  it('régions d’une chaîne et région d’une forme', () => {
+    const node = (speciesId: number, children: EvolutionNode[] = []): EvolutionNode => ({ speciesId, slug: String(speciesId), isBaby: false, methods: [], children });
+    expect(chainRegions(node(172, [node(25, [node(26)])]), variants)).toEqual(['alola']);
+    expect(chainRegions(node(1, [node(2)]), variants)).toEqual([]);
+    expect(regionOfForm(10100, variants)).toBe('alola');
+    expect(regionOfForm(26, variants)).toBeNull();
   });
 });
