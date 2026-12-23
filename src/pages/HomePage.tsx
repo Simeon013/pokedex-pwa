@@ -7,6 +7,7 @@ import type { PointerEvent, ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { loadPokemonDetail } from '@/api/queries';
 import { PokemonImage } from '@/components/PokemonImage';
+import { TeamIcon } from '@/components/team/TeamIcon';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Sparkles } from '@/components/Sparkles';
 import { TypeBadge } from '@/components/TypeBadge';
@@ -168,6 +169,18 @@ export default function HomePage() {
             <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
               <path d="M12 3l9 5v8l-9 5-9-5V8z" />
               <path d="M12 8l4 2.5v3.5L12 16.5 8 14v-3.5z" />
+            </svg>
+          </div>
+        </Tile>
+        <Tile to="/team" title={t('nav.team')} text={t('home.teamText')} delay={0.16}>
+          <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400">
+            <TeamIcon className="size-8" />
+          </div>
+        </Tile>
+        <Tile to="/quiz" title={t('nav.quiz')} text={t('home.quizText')} delay={0.18}>
+          <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+            <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+              <path d="M9.1 9a3 3 0 1 1 4.2 2.7c-.8.4-1.3 1.2-1.3 2.1V15M12 18.5v.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z" />
             </svg>
           </div>
         </Tile>

@@ -4,7 +4,7 @@ import { useT, type MessageKey } from '@/i18n';
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
-export const NAV_ITEMS: Array<{ to: string; key: MessageKey; end?: boolean; icon: React.ReactNode }> = [
+export const NAV_ITEMS: Array<{ to: string; key: MessageKey; end?: boolean; icon: React.ReactNode; desktopOnly?: boolean }> = [
   { to: '/', key: 'nav.home', end: true, icon: <path {...stroke} d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5h4v5" /> },
   {
     to: '/pokedex',
@@ -33,6 +33,12 @@ export const NAV_ITEMS: Array<{ to: string; key: MessageKey; end?: boolean; icon
         <path d="M7.6 6.6h2.8m3.2 0h2.8M2 16.6h2.8m3.2 0H10.8M13.2 16.6H16m3.2 0H22" />
       </g>
     ),
+  },
+  {
+    to: '/quiz',
+    key: 'nav.quiz',
+    desktopOnly: true,
+    icon: <path {...stroke} d="M9.1 9a3 3 0 1 1 4.2 2.7c-.8.4-1.3 1.2-1.3 2.1V15M12 18.5v.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z" />,
   },
   {
     to: '/compare',
@@ -87,7 +93,7 @@ export function BottomNav() {
   return (
     <nav aria-label={t('nav.main')} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
       <ul className="mx-auto grid max-w-lg grid-cols-6">
-        {NAV_ITEMS.map((item) => (
+        {NAV_ITEMS.filter((item) => !item.desktopOnly).map((item) => (
           <li key={item.to}>
             <NavLink
               to={item.to}

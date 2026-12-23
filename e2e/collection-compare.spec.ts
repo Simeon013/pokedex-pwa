@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('Accueil, collection, comparateur, réglages', () => {
   test('accueil : Pokémon du jour et raccourcis', async ({ page }) => {
     await page.goto('/');
+    await expect(page.locator('#shell')).toHaveCount(0);
     await expect(page.getByText('Pokémon du jour')).toBeVisible();
     await expect(page.locator('#daily-title')).not.toBeEmpty();
     await page.getByRole('link', { name: 'Voir la fiche' }).click();
@@ -66,6 +67,7 @@ test.describe('Accueil, collection, comparateur, réglages', () => {
 
 test('hors ligne : l’application et la liste s’ouvrent sans réseau après une visite', async ({ page, context }) => {
   await page.goto('/pokedex');
+  await expect(page.locator('#shell')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Voir la fiche de Bulbizarre' })).toBeVisible();
   // Attend que le service worker contrôle la page (précache terminé).
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -75,6 +77,7 @@ test('hors ligne : l’application et la liste s’ouvrent sans réseau après u
   await page.goto('/collection');
   await expect(page.getByRole('heading', { level: 1, name: 'Ma collection' })).toBeVisible();
   await page.goto('/pokedex');
+  await expect(page.locator('#shell')).toHaveCount(0);
   await expect(page.getByText(/^1\s?025 Pokémon$/)).toBeVisible();
   await expect(page.getByText('Hors ligne')).toBeVisible();
   await context.setOffline(false);

@@ -41,6 +41,7 @@ npm run build:index  # régénère public/data/ (index, noms traduits, attaques)
 | `/pokemon/:id` | Fiche complète, dont les **attaques** apprises par jeu (niveau, CT, œuf, maître, autres : type, catégorie, puissance, précision, PP, description), tableau triable ; boutons Vu / Capturé / Shiny obtenu, favori, lien « Comparer ». |
 | `/collection` | Anneaux de complétion, progression par région, listes, export / import JSON. |
 | `/team` | **Équipes** : 6 Pokémon et 4 attaques chacun (parmi celles qu'il peut apprendre), plusieurs équipes enregistrées, ordre modifiable. Analyse : faiblesses communes, tableau défensif type × membre, couverture offensive d'après les attaques choisies. Partage par lien (`/team?t=25:thunderbolt.surf,6&n=Kanto`) avec import. Bouton « Ajouter à l'équipe » sur chaque fiche. |
+| `/quiz` | **Quiz « Quel est ce Pokémon ? »** : silhouette à deviner, 4 propositions (touches 1 à 4) ou nom à taper (français ou anglais, accents et une faute tolérés). 10 ou 20 questions, générations au choix, indice (types et première lettre) à 1 point au lieu de 2, cri à la révélation, record par mode. |
 | `/compare?ids=6,9` | Jusqu'à 4 Pokémon : radar des stats, tableau (meilleures valeurs), faiblesses. URL partageable. |
 | `/settings` | Thème, langue, animations, son, cache hors ligne, installation. |
 | `/present/:id` | Mode présentation plein écran : un Pokémon à la fois, lecture automatique (8 s). |
@@ -87,7 +88,7 @@ Mesures Lighthouse 12 sur le build de production (`vite preview`), décembre 202
 | Accueil | 99 | 90–95 |
 | Pokédex | 99 | 91–98 |
 | Fiche | 99 | 94–96 |
-| Collection, comparateur, équipes | 99–100 | 84–93 |
+| Collection, comparateur, équipes, quiz | 99–100 | 84–93 |
 | Réglages | 100 | 87–89 |
 
 Accessibilité 100, bonnes pratiques 100, SEO 100 sur toutes les pages (mobile et ordinateur).
@@ -159,7 +160,7 @@ servir `index.html` pour toutes les routes (application monopage).
 - **Images** : sans réseau, seules les images déjà vues s'affichent. Si wsrv.nl est indisponible,
   les PNG d'origine (plus lourds) prennent le relais.
 - **Lighthouse mobile** : 90 et plus sur l'accueil, la liste et les fiches grâce aux instantanés ;
-  collection, comparateur, équipes et réglages (84–93) n'en ont pas, car leur contenu dépend des
+  collection, comparateur, équipes, quiz et réglages (84–93) n'en ont pas, car leur contenu dépend des
   données de l'utilisateur. En anglais ou en mode shiny, aucun instantané n'est affiché (scores
   d'avant, 78–93).
 - **Données** : PokeAPI peut avoir quelques jours de retard sur les jeux récents ; certains noms

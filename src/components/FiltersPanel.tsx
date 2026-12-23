@@ -197,11 +197,11 @@ export function FiltersPanel({ open, onClose, resultCount }: Props) {
                       key={g.id}
                       selected={f.generations.includes(g.id)}
                       onClick={() => f.toggleGeneration(g.id)}
-                      aria-label={t('filters.generation', { n: g.id })}
-                      className="min-w-11 justify-center font-mono"
-                    >
-                      {g.roman}
-                    </Chip>
+                      
+                      className="min-w-11 justify-center font-mono">
+<span aria-hidden>{g.roman}</span>
+<span className="sr-only">{t('filters.generation', { n: g.id })}</span>
+</Chip>
                   ))}
                 </div>
               </Section>

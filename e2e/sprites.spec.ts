@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('Sprites et mode shiny', () => {
   test('bascule shiny (touche S), persistance et liste en shiny', async ({ page }) => {
     await page.goto('/pokemon/25');
+    await expect(page.locator('#shell')).toHaveCount(0);
     const stage = page.locator('[data-sprite-stage] div:not([data-exiting]) > img');
     await expect(stage).toHaveAttribute('src', /official-artwork\/25\.png$/);
     await page.locator('#stats').waitFor();
@@ -10,6 +11,7 @@ test.describe('Sprites et mode shiny', () => {
     await expect(stage).toHaveAttribute('src', /official-artwork\/shiny\/25\.png$/);
     await expect(page.getByRole('button', { name: 'Mode shiny (chromatique)' })).toHaveAttribute('aria-pressed', 'true');
     await page.reload();
+    await expect(page.locator('#shell')).toHaveCount(0);
     await expect(page.locator('[data-sprite-stage] div:not([data-exiting]) > img')).toHaveAttribute('src', /shiny\/25\.png$/);
     await page.goto('/pokedex');
     await expect(page.getByRole('link', { name: 'Voir la fiche de Bulbizarre' })).toBeVisible();
@@ -34,6 +36,7 @@ test.describe('Sprites et mode shiny', () => {
 
   test('le sprite de la carte vole jusqu’à la fiche', async ({ page }) => {
     await page.goto('/pokedex');
+    await expect(page.locator('#shell')).toHaveCount(0);
     const link = page.getByRole('link', { name: 'Voir la fiche de Bulbizarre' });
     await link.waitFor();
     const img = page.locator('[role=listitem]').first().locator('img');
