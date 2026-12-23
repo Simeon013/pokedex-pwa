@@ -8,6 +8,7 @@
  * - pokemon/{id}.html : une page par Pokémon (réponse 200) avec son titre, sa description et son
  *   image d'aperçu (liens partagés, moteurs de recherche). Seul l'instantané de la fiche y est
  *   gardé (l'accueil et la liste n'en ont pas besoin) : ~25 Ko par page au lieu de ~90 Ko.
+ * - present/{id}.html : mode présentation, mêmes balises, sans instantané (~6 Ko).
  * - sitemap.xml, et robots.txt qui le cite (si SITE_URL est fourni).
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -64,7 +65,10 @@ async function main() {
 
   // Fiches : seul l'instantané « detail » est utile.
   const detailOnly = index.replace(/<template id="shell-(home|list)">[\s\S]*?<\/template>\n?/g, '');
+  // Mode présentation : aucun instantané (plein écran, rendu différent de la fiche).
+  const noShell = index.replace(/<template id="shell-[a-z]+">[\s\S]*?<\/template>\n?/g, '');
   await mkdir(join(dist, 'pokemon'), { recursive: true });
+  await mkdir(join(dist, 'present'), { recursive: true });
   let bytes = 0;
   for (const e of entries) {
     const name = e.formNames ? (e.formNames.fr ?? e.formNames.en) : (e.names.fr ?? e.names.en);
@@ -72,10 +76,12 @@ async function main() {
     const kind = types.length > 1 ? `de types ${types.join(' et ')}` : `de type ${types[0]}`;
     const description = `${name} (n° ${dex(e.speciesId)}), Pokémon ${kind} : statistiques, évolutions, attaques, talents, cris et sprites (normal et shiny).`;
     const html = withHead(detailOnly, { title: `${name} (n° ${dex(e.speciesId)}) – Pokédex`, description, path: `pokemon/${e.id}`, image: artwork(e.id) });
-    bytes += html.length;
+    const present = withHead(noShell, { title: `${name} (n° ${dex(e.speciesId)}) – Pokédex`, description, path: `pokemon/${e.id}` /* adresse de référence : la fiche */, image: artwork(e.id) });
+    bytes += html.length + present.length;
     await writeFile(join(dist, 'pokemon', `${e.id}.html`), html);
+    await writeFile(join(dist, 'present', `${e.id}.html`), present);
   }
-  console.log(`✔ ${entries.length} fiches statiques (${(bytes / 1024 / 1024).toFixed(1)} Mo), ${PAGES.length} pages fixes, 404.html`);
+  console.log(`✔ ${entries.length} fiches et pages de présentation statiques (${(bytes / 1024 / 1024).toFixed(1)} Mo), ${PAGES.length} pages fixes, 404.html`);
 
   if (site) {
     const urls = ['', ...PAGES.map(([p]) => p), ...entries.filter((e) => e.isDefault).map((e) => `pokemon/${e.id}`)];
