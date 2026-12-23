@@ -3,6 +3,9 @@
  * identique pour tous les utilisateurs d'un même jour.
  */
 
+/** Nombre d'espèces du Pokédex national (index embarqué). */
+export const NATIONAL_DEX_COUNT = 1025;
+
 /** Hash 32 bits FNV-1a. */
 export function fnv1a(input: string): number {
   let h = 0x811c9dc5;

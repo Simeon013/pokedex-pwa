@@ -7,10 +7,10 @@ hors ligne (PWA).
 
 **Démo :** https://simeon013.github.io/pokedex-pwa/
 
-> Projet en cours de développement, par étapes. Fait : données et cache (1), liste et recherche (2),
-> fiche détaillée et cris (3), sprites animés et shiny (4), collection, comparateur et PWA (6).
-> La 3D procédurale (5) est écrite mais masquée (`FEATURE_3D` dans `src/three/capabilities.ts`) :
-> rendu jugé insuffisant. À venir : finitions et accessibilité (7).
+> Les 7 étapes prévues sont terminées : données et cache, liste et recherche, fiche et cris,
+> sprites animés et shiny, collection, comparateur et PWA, finitions et accessibilité.
+> La 3D procédurale (étape 5) est écrite mais masquée (`FEATURE_3D` dans
+> `src/three/capabilities.ts`) : rendu jugé insuffisant (voir « Limites connues »).
 
 ## Stack
 
@@ -42,6 +42,7 @@ npm run build:index  # régénère public/data/index.json depuis PokeAPI
 | `/collection` | Anneaux de complétion, progression par région, listes, export / import JSON. |
 | `/compare?ids=6,9` | Jusqu'à 4 Pokémon : radar des stats, tableau (meilleures valeurs), faiblesses. URL partageable. |
 | `/settings` | Thème, langue, animations, son, cache hors ligne, installation. |
+| `/present/:id` | Mode présentation plein écran : un Pokémon à la fois, lecture automatique (8 s). |
 
 Chaque page est un fichier JavaScript séparé, chargé à la navigation.
 
@@ -54,6 +55,49 @@ Chaque page est un fichier JavaScript séparé, chargé à la navigation.
 - Nouvelle version : un bandeau propose « Mettre à jour » (jamais de rechargement imposé).
 - Réglages : espace utilisé, vidage du cache, demande de stockage persistant, bouton d'installation
   (Chrome, Edge, Android ; sur iOS, « Ajouter à l'écran d'accueil » dans Safari).
+
+## Raccourcis clavier
+
+| Touche | Où | Action |
+| --- | --- | --- |
+| `/` | partout | Rechercher |
+| `S` | partout | Mode shiny |
+| `←` `→` | fiche, présentation | Pokémon précédent / suivant (balayage sur mobile) |
+| `Échap` | fiche / présentation | Retour à la liste / quitter la présentation |
+| `P` | fiche | Mode présentation |
+| `Espace` `F` `C` | présentation | Lecture-pause, plein écran, cri |
+
+## Accessibilité
+
+- Audit automatique **axe-core** (WCAG 2.1 A et AA) de chaque page, thèmes clair et sombre,
+  ordinateur et mobile, à chaque exécution des tests (`e2e/a11y.spec.ts`) : 0 violation.
+- Navigation complète au clavier, lien « Aller au contenu », focus visible, rôles ARIA
+  (onglets, liste, combobox de recherche, boutons à état `aria-pressed`, dialogue de présentation).
+- `prefers-reduced-motion` respecté (réglable aussi dans l'app) ; la présentation démarre alors en pause.
+- Contrastes AA dans les deux thèmes, y compris les badges de types et multiplicateurs ×2 / ×4.
+- Interface en français et en anglais ; noms des Pokémon en 8 langues.
+
+## Performance
+
+Mesures Lighthouse 12 sur le build de production (`vite preview`), décembre 2026 :
+
+| Page | Ordinateur | Mobile (4G lente, CPU ÷4) |
+| --- | --- | --- |
+| Accueil | 98 | 82 |
+| Pokédex | 96 | 80 |
+| Fiche | 98–100 | 78–81 |
+| Collection, comparateur, réglages | 100 | 90–93 |
+
+Accessibilité 100, bonnes pratiques 100, SEO 100 sur toutes les pages (profil ordinateur).
+
+- Liste virtualisée (TanStack Virtual) : seules les cartes visibles (quelques dizaines) sont dans le DOM, sur 1 351 entrées.
+- Images : artworks redimensionnés et convertis en WebP par [wsrv.nl](https://wsrv.nl)
+  (~12 Ko au lieu de ~145 Ko), PNG d'origine en repli automatique ; l'image principale
+  de chaque page est préchargée dès le HTML.
+- Code découpé par page, moteur d'animation chargé après le premier affichage, Three.js absent.
+- Noms traduits des jeux, groupes d'œufs, habitats… embarqués (`public/data/names.json`) :
+  une fiche fait ~15 requêtes au lieu de ~60 à la première visite, aucune ensuite.
+- Gros rendus en transition React (pas de longue tâche bloquante), places réservées (CLS < 0,03).
 
 ## Module 3D (`src/three/`) — masqué
 
@@ -80,9 +124,34 @@ Aucun modèle 3D officiel n'existe en accès libre : chaque modèle est **géné
 
 ## Déploiement
 
+L'application est 100 % statique : n'importe quel hébergeur de fichiers convient, à condition de
+servir `index.html` pour toutes les routes (application monopage).
+
 - **GitHub Pages** : automatique à chaque push sur `main` (`.github/workflows/deploy.yml`).
-- **Vercel / Netlify** : importer le dépôt, commande `npm run build`, dossier `dist`
-  (configuration détaillée à l'étape 7).
+  Le build reçoit `BASE_PATH=/<nom-du-dépôt>/` et `404.html` sert l'application pour les liens directs.
+- **Vercel** : importer le dépôt, tout est dans `vercel.json` (build, réécriture des routes vers
+  `index.html`, cache long des fichiers versionnés, `sw.js` jamais mis en cache).
+- **Netlify** : importer le dépôt, tout est dans `netlify.toml` (mêmes règles).
+- Autre hébergeur sous un sous-dossier : `BASE_PATH=/sous-dossier/ npm run build`.
+
+## Limites connues
+
+- **3D** : aucun modèle 3D officiel n'est disponible librement ; la 3D générée depuis les
+  artworks n'était pas satisfaisante et est masquée.
+- **Hors ligne** : l'application, l'index et les fiches déjà ouvertes fonctionnent sans réseau ;
+  une fiche jamais consultée nécessite une connexion (les ~1 351 fiches complètes pèseraient
+  plusieurs centaines de Mo).
+- **Images** : sans réseau, seules les images déjà vues s'affichent. Si wsrv.nl est indisponible,
+  les PNG d'origine (plus lourds) prennent le relais.
+- **Lighthouse mobile** : 78–93 selon la page en profil « 4G lente, CPU ÷4 » ; l'application
+  doit exécuter son JavaScript (React) avant d'afficher quoi que ce soit. Passer au-dessus de 90
+  partout demanderait un pré-rendu côté serveur, hors du périmètre de ce projet statique.
+- **Données** : PokeAPI peut avoir quelques jours de retard sur les jeux récents ; certains noms
+  (lieux, objets) n'existent qu'en anglais et apparaissent tels quels. L'index embarqué se met à
+  jour avec `npm run build:index`.
+- **Plein écran** : indisponible sur iPhone (Safari ne le permet que pour les vidéos) ; la
+  présentation y occupe tout de même tout l'écran du navigateur.
+- **Langues** : interface en français et en anglais seulement.
 
 ## Données et marque
 

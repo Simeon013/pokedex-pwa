@@ -58,7 +58,7 @@ export function VirtualGrid<T>({ items, getKey, renderItem, minColumnWidth = 168
   }, [virtualizer, height, columns]);
 
   return (
-    <div ref={ref} role="list" aria-label={label} aria-rowcount={rowCount} style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+    <div ref={ref} role="list" aria-label={label} style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
       {virtualizer.getVirtualItems().map((row) => {
         const start = row.index * columns;
         const slice = items.slice(start, start + columns);

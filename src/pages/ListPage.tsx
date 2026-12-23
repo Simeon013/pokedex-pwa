@@ -55,7 +55,7 @@ export default function ListPage() {
     (entry: IndexEntry, i: number, column: number) => {
       const inCascade = performance.now() - shownAt.current < CASCADE_WINDOW_MS;
       return (
-        <PokemonCard entry={entry} lang={lang} reducedMotion={reduced} shiny={shiny} appearDelay={inCascade ? Math.min(i, 24) * 0.03 : column * 0.03} />
+        <PokemonCard entry={entry} lang={lang} reducedMotion={reduced} shiny={shiny} priority={i < 6} appearDelay={inCascade ? Math.min(i, 24) * 0.03 : column * 0.03} />
       );
     },
     [lang, reduced, shiny],
@@ -113,9 +113,10 @@ export default function ListPage() {
           </IconButton>
         </div>
         {status === 'ready' && (
-          <p className="mt-2 text-xs font-medium text-muted" aria-live="polite">
+          // Titre de niveau 2 : les cartes (h3) suivent une hiérarchie continue.
+          <h2 className="mt-2 text-xs font-medium text-muted" aria-live="polite">
             {results.length === 1 ? t('list.resultsOne') : t('list.results', { count: formatNumber(results.length, lang) })}
-          </p>
+          </h2>
         )}
       </div>
       </div>

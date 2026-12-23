@@ -9,7 +9,7 @@
 import { AnimatePresence, m, useIsPresent, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { SpriteUrls } from '@/domain/models';
-import { artworkUrl, availableViews, hasBack, hasFemaleVariant, PIXEL_VIEWS, pixelSpriteUrl, spriteFor, type SpriteView } from '@/domain/sprites';
+import { artworkUrl, availableViews, optimizedUrl, hasBack, hasFemaleVariant, PIXEL_VIEWS, pixelSpriteUrl, spriteFor, type SpriteView } from '@/domain/sprites';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useT } from '@/i18n';
 import { useSettings } from '@/store/settings';
@@ -136,7 +136,9 @@ export function SpriteViewer({ id, name, sprites, glow, typeColors }: Props) {
   // Repli si une URL ne charge pas (artwork absent pour certaines formes) : rendu HOME, puis sprite pixel.
   const [failed, setFailed] = useState<string | null>(null);
   const fallback = view2d === 'artwork' ? (shiny ? (sprites?.homeShiny ?? pixelSpriteUrl(id, true)) : (sprites?.home ?? pixelSpriteUrl(id))) : null;
-  const shown = src && src === failed ? fallback : src;
+  // Artwork et HOME : version WebP redimensionnée d'abord, l'original en cas d'échec, puis le repli.
+  const light = src ? optimizedUrl(src, 360) : null;
+  const shown = !src ? null : failed === light && light !== src ? src : failed === src ? fallback : light;
 
   // Gerbe d'étoiles à chaque activation, quelle qu'en soit l'origine (bouton, en-tête, touche S).
   const firstRender = useRef(true);
@@ -231,7 +233,9 @@ export function SpriteViewer({ id, name, sprites, glow, typeColors }: Props) {
         <Sparkles active={shiny} burstKey={burstKey} />
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      {/* Hauteur minimale réservée : la barre arrive avec la fiche sans décaler la page (CLS). */}
+      <div className="flex min-h-[34px] flex-wrap items-center justify-center gap-2">
+        {!sprites && <div aria-hidden className="shimmer h-[34px] w-72 max-w-full rounded-2xl" />}
         {views.length > 1 && (
           <Segmented
             label={t('sprite.views')}

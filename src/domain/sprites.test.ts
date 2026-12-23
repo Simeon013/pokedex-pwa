@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SpriteUrls } from './models';
-import { artworkUrl, availableViews, hasBack, hasFemaleVariant, spriteCandidates, spriteFor } from './sprites';
+import { artworkUrl, availableViews, hasBack, hasFemaleVariant, homeUrl, optimizedUrl, pixelSpriteUrl, spriteCandidates, spriteFor } from './sprites';
 
 const base: SpriteUrls = {
   artwork: 'a.png', artworkShiny: 'a-s.png',
@@ -35,5 +35,18 @@ describe('sprites', () => {
     expect(hasBack(base, 'animated')).toBe(false);
     expect(hasFemaleVariant(base, 'pixel')).toBe(true);
     expect(hasFemaleVariant(base, 'home')).toBe(false);
+  });
+});
+
+describe('optimizedUrl', () => {
+  it('redimensionne les artworks en WebP, garde la terminaison du fichier', () => {
+    const u = optimizedUrl(artworkUrl(25), 140);
+    expect(u).toBe('https://wsrv.nl/?w=384&output=webp&q=82&url=raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png');
+    expect(optimizedUrl(homeUrl(6, true), 360)).toContain('w=720');
+  });
+  it('laisse intacts les sprites pixel et les GIF', () => {
+    expect(optimizedUrl(pixelSpriteUrl(25), 96)).toBe(pixelSpriteUrl(25));
+    const gif = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/25.gif';
+    expect(optimizedUrl(gif, 200)).toBe(gif);
   });
 });

@@ -21,11 +21,13 @@ import { useSettings } from '@/store/settings';
 
 /** Couleurs des séries (distinctes en clair comme en sombre). */
 const SERIES = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
+/** Référence stable : un `[]` recréé à chaque lecture du store ferait boucler le rendu. */
+const NO_ENTRIES: IndexEntry[] = [];
 
 function Picker({ onPick, exclude }: { onPick: (e: IndexEntry) => void; exclude: number[] }) {
   const t = useT();
   const lang = useLang();
-  const entries = useIndexStore((s) => s.index?.entries ?? []);
+  const entries = useIndexStore((s) => s.index?.entries ?? NO_ENTRIES);
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const listId = useId();

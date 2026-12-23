@@ -73,7 +73,7 @@ export default function SettingsPage() {
   const clearCache = async () => {
     await clearDataCache();
     resetMemoryCache();
-    if ('caches' in window) await Promise.all(['pokeapi-media', 'pokeapi-data'].map((c) => caches.delete(c)));
+    if ('caches' in window) await Promise.all(['pokeapi-media', 'pokeapi-data', 'images-optimized'].map((c) => caches.delete(c)));
     setMessage(t('settings.cacheCleared'));
     refreshUsage();
   };

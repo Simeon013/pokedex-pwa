@@ -20,7 +20,7 @@ function Chip({ type, multiplier }: { type: TypeName; multiplier: number }) {
     >
       <TypeIcon type={type} className="size-3.5" />
       {t(`types.${type}`)}
-      <span className="rounded-full bg-black/25 px-1.5 py-px font-mono text-[11px] text-white" aria-label={`×${multiplier}`}>
+      <span className="rounded-full bg-black/70 px-1.5 py-px font-mono text-[11px] font-bold text-white" aria-label={`×${multiplier}`}>
         ×{formatMultiplier(multiplier)}
       </span>
     </li>

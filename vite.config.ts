@@ -58,6 +58,16 @@ export default defineConfig({
             },
           },
           {
+            // Artworks redimensionnés (wsrv.nl).
+            urlPattern: ({ url }) => url.hostname === 'wsrv.nl',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'images-optimized',
+              expiration: { maxEntries: 4000, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             // Données JSON (API et miroir) : réponse immédiate depuis le cache, rafraîchie en arrière-plan.
             urlPattern: ({ url }) => url.hostname === 'pokeapi.co' || (url.hostname === 'raw.githubusercontent.com' && url.pathname.startsWith('/PokeAPI/api-data/')),
             handler: 'StaleWhileRevalidate',

@@ -1,9 +1,9 @@
 /**
  * Image de Pokémon : lazy loading, décodage asynchrone, fondu à l'apparition
- * et chaîne de repli (artwork → HOME → sprite pixel → silhouette).
+ * et chaîne de repli (WebP redimensionné → artwork → HOME → sprite pixel → silhouette).
  */
 import { useEffect, useState, type CSSProperties } from 'react';
-import { spriteCandidates } from '@/domain/sprites';
+import { optimizedUrl, spriteCandidates } from '@/domain/sprites';
 
 interface Props {
   id: number;
@@ -18,7 +18,12 @@ interface Props {
 }
 
 export function PokemonImage({ id, alt, shiny = false, src, size, priority = false, className = '', style }: Props) {
-  const candidates = src ? [src, ...spriteCandidates(id, shiny)] : spriteCandidates(id, shiny);
+  const base = src ? [src, ...spriteCandidates(id, shiny)] : spriteCandidates(id, shiny);
+  // Version allégée (WebP à la bonne taille) d'abord, puis l'original si le service d'images échoue.
+  const candidates = base.flatMap((url) => {
+    const small = optimizedUrl(url, size);
+    return small === url ? [url] : [small, url];
+  });
   const [attempt, setAttempt] = useState(0);
   // On mémorise l'URL effectivement chargée : si `src` arrive plus tard avec la même URL,
   // l'image reste visible (le navigateur ne redéclenche pas `load` pour une URL identique).

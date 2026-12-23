@@ -25,11 +25,12 @@ import { ErrorState } from '@/components/Feedback';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { PokemonImage } from '@/components/PokemonImage';
 import { TypeBadge } from '@/components/TypeBadge';
-import { ArrowLeftIcon, ChevronIcon } from '@/components/ui/Icons';
+import { ArrowLeftIcon, ChevronIcon, PresentIcon } from '@/components/ui/Icons';
 import { displayName } from '@/domain/filters';
 import type { EvolutionNode, IndexEntry, PokemonDetail } from '@/domain/models';
 import { TYPE_COLORS } from '@/domain/typeChart';
 import { useBackToList } from '@/hooks/useBackToList';
+import { enterFullscreen } from '@/hooks/useFullscreen';
 import { useHotkey } from '@/hooks/useHotkey';
 import { useOnline } from '@/hooks/useOnline';
 import { useResource } from '@/hooks/useResource';
@@ -57,9 +58,10 @@ function NeighborLink({ entry, dir }: { entry: IndexEntry | undefined; dir: 'lef
   return (
     <Link
       to={`/pokemon/${entry.id}`}
-      aria-label={t(dir === 'left' ? 'detail.previous' : 'detail.next', { name })}
       className="glass flex min-w-0 items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-semibold hover:bg-surface-2"
     >
+      {/* Nom accessible = texte visible précédé du sens (« Pokémon précédent : #0005 Reptincel »). */}
+      <span className="sr-only">{t(dir === 'left' ? 'detail.previousShort' : 'detail.nextShort')}</span>
       {dir === 'left' && <ChevronIcon dir="left" />}
       <PokemonImage id={entry.id} alt="" size={28} className="size-7 shrink-0" />
       <span className="hidden font-mono text-xs text-muted sm:inline">{formatDexNumber(entry.speciesId)}</span>
@@ -161,16 +163,23 @@ export default function DetailPage() {
 
   // Pendant une transition, la fiche sortante reste montée : elle ne doit plus réagir.
   // `useIsPresent` ne suffit pas (son écouteur peut survivre un instant) : on vérifie aussi l'URL réelle.
-  const present = useIsPresent();
-  const isCurrent = () => present && window.location.pathname.endsWith(`/pokemon/${param}`);
+  const isPresent = useIsPresent();
+  const isCurrent = () => isPresent && window.location.pathname.endsWith(`/pokemon/${param}`);
   const goPrev = () => isCurrent() && prev && navigate(`/pokemon/${prev.id}`);
   const goNext = () => isCurrent() && next && navigate(`/pokemon/${next.id}`);
-  useHotkey('ArrowLeft', goPrev, { enabled: present });
-  useHotkey('ArrowRight', goNext, { enabled: present });
+  useHotkey('ArrowLeft', goPrev, { enabled: isPresent });
+  useHotkey('ArrowRight', goNext, { enabled: isPresent });
   const backToList = useBackToList();
   const goBack = () => isCurrent() && backToList();
-  useHotkey('Escape', goBack, { enabled: present });
-  const swipeRef = useSwipe<HTMLElement>({ onLeft: goNext, onRight: goPrev, enabled: present });
+  useHotkey('Escape', goBack, { enabled: isPresent });
+  // Mode présentation : plein écran demandé pendant le geste (exigence des navigateurs).
+  const present = () => {
+    if (!isCurrent()) return;
+    enterFullscreen();
+    navigate(`/present/${id}`);
+  };
+  useHotkey('p', present, { enabled: isPresent });
+  const swipeRef = useSwipe<HTMLElement>({ onLeft: goNext, onRight: goPrev, enabled: isPresent });
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -191,16 +200,27 @@ export default function DetailPage() {
 
   return (
     <article ref={swipeRef} className="mx-auto max-w-6xl px-4 pt-5 pb-20 sm:px-6">
-      <button
-        type="button"
-        onClick={goBack}
-        title={t('detail.backHint')}
-        className="mb-3 inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-fg transition-colors hover:bg-surface-2"
-      >
-        <ArrowLeftIcon />
-        {t('detail.back')}
-      </button>
-      <nav className="mb-4 grid grid-cols-2 gap-2" aria-label={t('detail.neighbors')}>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={goBack}
+          title={t('detail.backHint')}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-fg transition-colors hover:bg-surface-2"
+        >
+          <ArrowLeftIcon />
+          {t('detail.back')}
+        </button>
+        <button
+          type="button"
+          onClick={present}
+          title={t('present.openHint')}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-fg transition-colors hover:bg-surface-2"
+        >
+          <PresentIcon />
+          {t('present.open')}
+        </button>
+      </div>
+      <nav className="mb-4 grid min-h-[2.875rem] grid-cols-2 gap-2" aria-label={t('detail.neighbors')}>
         <div className="flex min-w-0">
           <NeighborLink entry={prev} dir="left" />
         </div>
@@ -238,6 +258,7 @@ export default function DetailPage() {
                 <span className="rounded-full border border-line px-3 py-1 text-sm font-semibold">{t(`rarityOne.${d.rarity}`)}</span>
               )}
             </div>
+            {!d && <div aria-hidden className="shimmer mt-3 h-5 w-56 rounded" />}
             {otherNames.length > 0 && (
               <p className="mt-3 text-sm text-muted">
                 {otherNames.slice(0, 6).map(([l, n], i) => (

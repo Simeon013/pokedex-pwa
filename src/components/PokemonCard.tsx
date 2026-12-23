@@ -21,9 +21,11 @@ interface Props {
   reducedMotion: boolean;
   /** Mode shiny global : affiche l'artwork chromatique. */
   shiny?: boolean;
+  /** Cartes du haut de la liste : image chargée tout de suite, en priorité (LCP). */
+  priority?: boolean;
 }
 
-export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay, reducedMotion, shiny = false }: Props) {
+export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay, reducedMotion, shiny = false, priority = false }: Props) {
   const t = useT();
   const name = displayName(entry, lang);
   const primary = TYPE_COLORS[entry.types[0] ?? 'normal'];
@@ -78,6 +80,7 @@ export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay,
               shiny={shiny}
               alt=""
               size={140}
+              priority={priority}
               className="aspect-square h-auto max-h-full w-auto max-w-full drop-shadow-[0_8px_12px_rgb(0_0_0_/_0.35)] transition-transform duration-300 group-hover:scale-105"
             />
           </m.div>

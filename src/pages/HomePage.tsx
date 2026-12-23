@@ -11,10 +11,12 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { Sparkles } from '@/components/Sparkles';
 import { TypeBadge } from '@/components/TypeBadge';
 import { collectionProgress, ratio } from '@/domain/collection';
-import { dailySpeciesId } from '@/domain/daily';
+import { dailySpeciesId, NATIONAL_DEX_COUNT } from '@/domain/daily';
 import { displayName } from '@/domain/filters';
 import type { PokemonDetail } from '@/domain/models';
 import { TYPE_COLORS } from '@/domain/typeChart';
+import { enterFullscreen } from '@/hooks/useFullscreen';
+import { PresentIcon } from '@/components/ui/Icons';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useResource } from '@/hooks/useResource';
 import { formatDexNumber, formatNumber, useLang, useT } from '@/i18n';
@@ -49,8 +51,9 @@ export default function HomePage() {
   const species = useIndexStore((s) => s.species);
   const sets = useCollectionSets();
 
-  const dailyId = species.length ? dailySpeciesId(new Date(), species.length) : null;
-  const entry = dailyId ? species.find((e) => e.speciesId === dailyId) : undefined;
+  // Le numéro du jour ne dépend que de la date et du nombre d'espèces : l'image démarre sans attendre l'index.
+  const dailyId = dailySpeciesId(new Date(), species.length || NATIONAL_DEX_COUNT);
+  const entry = species.find((e) => e.speciesId === dailyId);
   const detail = useResource<PokemonDetail>(entry ? `detail:${entry.id}` : null, (o) => loadPokemonDetail(entry!.id, o));
   const d = detail.data;
   const flavor = d ? (d.flavorTexts.findLast((f) => f.lang === lang) ?? d.flavorTexts.findLast((f) => f.lang === 'en')) : undefined;
@@ -98,13 +101,25 @@ export default function HomePage() {
                     <TypeBadge key={type} type={type} size="md" />
                   ))}
                 </div>
-                <p className="mt-5 max-w-prose text-pretty text-fg/85">{flavor?.text ?? ' '}</p>
+                <p className="mt-5 min-h-[4.5lh] max-w-prose text-pretty text-fg/85">{flavor?.text ?? ' '}</p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Link to={`/pokemon/${entry.id}`} className="rounded-2xl bg-accent px-5 py-3 font-bold text-accent-fg shadow-lg transition-transform hover:-translate-y-0.5">
                     {t('home.open')}
                   </Link>
                   <button type="button" onClick={random} aria-label={t('home.randomLabel')} className="rounded-2xl border border-line bg-surface px-5 py-3 font-bold hover:bg-surface-2">
                     🎲 {t('home.random')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      enterFullscreen();
+                      navigate(`/present/${entry.id}`);
+                    }}
+                    title={t('present.openHint')}
+                    className="inline-flex items-center gap-2 rounded-2xl border border-line bg-surface px-5 py-3 font-bold hover:bg-surface-2"
+                  >
+                    <PresentIcon className="size-5" />
+                    {t('present.open')}
                   </button>
                 </div>
               </>
@@ -113,22 +128,21 @@ export default function HomePage() {
                 <div className="shimmer h-12 w-64 rounded-xl" />
                 <div className="shimmer h-4 w-40 rounded" />
                 <div className="shimmer h-20 w-full rounded-xl" />
+                <div className="shimmer h-12 w-72 rounded-2xl" />
               </div>
             )}
           </div>
 
-          <div onPointerMove={onMove} onPointerLeave={() => (px.set(0), py.set(0))} className="relative mx-auto grid size-[min(360px,76vw)] place-items-center [perspective:900px]">
+          <div onPointerMove={onMove} onPointerLeave={() => (px.set(0), py.set(0))} className="relative order-first mx-auto grid size-[min(360px,76vw)] place-items-center [perspective:900px] md:order-none">
             <div aria-hidden className="absolute inset-[12%] rounded-full blur-2xl" style={{ background: `radial-gradient(circle, ${color.glow} 0%, transparent 70%)`, opacity: 0.7 }} />
-            {entry && (
-              <m.div
-                className="relative size-full"
-                style={reduced ? undefined : { rotateX: rx, rotateY: ry }}
-                animate={reduced ? undefined : { y: [0, -10, 0] }}
-                transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                <PokemonImage id={entry.id} alt={displayName(entry, lang)} shiny={shiny} size={360} priority className="size-full drop-shadow-[0_24px_30px_rgb(0_0_0_/_0.4)]" />
-              </m.div>
-            )}
+            <m.div
+              className="relative size-full"
+              style={reduced ? undefined : { rotateX: rx, rotateY: ry }}
+              animate={reduced ? undefined : { y: [0, -10, 0] }}
+              transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              <PokemonImage id={dailyId} alt={entry ? displayName(entry, lang) : ''} shiny={shiny} size={360} priority className="size-full drop-shadow-[0_24px_30px_rgb(0_0_0_/_0.4)]" />
+            </m.div>
             <Sparkles active={shiny} burstKey={0} />
           </div>
         </div>

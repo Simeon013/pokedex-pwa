@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { startTransition, useCallback, useEffect, useState } from 'react';
 import { ApiError } from '@/api/pokeapi';
 import type { CacheOptions } from '@/db/cache';
 
@@ -20,8 +20,11 @@ export function useResource<T>(key: string | null, loader: (opts: CacheOptions<T
     if (key === null) return;
     let cancelled = false;
     setState({ status: 'loading', data: undefined, error: undefined });
-    loader({ force: attempt > 0, onUpdate: (data) => !cancelled && setState({ status: 'ready', data, error: undefined }) })
-      .then((data) => !cancelled && setState({ status: 'ready', data, error: undefined }))
+    // Rendu des données en transition : React le découpe en tranches de quelques millisecondes
+    // au lieu d'une longue tâche qui bloquerait les interactions (fiche complète = gros rendu).
+    const ready = (data: T) => !cancelled && startTransition(() => setState({ status: 'ready', data, error: undefined }));
+    loader({ force: attempt > 0, onUpdate: ready })
+      .then(ready)
       .catch((error: unknown) => !cancelled && setState({ status: 'error', data: undefined, error: error instanceof Error ? error : new Error(String(error)) }));
     return () => {
       cancelled = true;
