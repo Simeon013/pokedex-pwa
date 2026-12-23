@@ -26,6 +26,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Navigateur pour les instantanés pré-rendus (scripts/prerender-shells.mjs).
+      - run: npx playwright install --with-deps chromium
       - name: Build
         run: npm run build
         env:

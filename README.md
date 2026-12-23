@@ -83,13 +83,24 @@ Mesures Lighthouse 12 sur le build de production (`vite preview`), décembre 202
 
 | Page | Ordinateur | Mobile (4G lente, CPU ÷4) |
 | --- | --- | --- |
-| Accueil | 98 | 82 |
-| Pokédex | 96 | 80 |
-| Fiche | 98–100 | 78–81 |
-| Collection, comparateur, réglages | 100 | 90–93 |
+| Accueil | 99 | 90–95 |
+| Pokédex | 99 | 91–98 |
+| Fiche | 99 | 94–96 |
+| Collection, comparateur | 99–100 | 85–92 |
+| Réglages | 100 | 87–89 |
 
-Accessibilité 100, bonnes pratiques 100, SEO 100 sur toutes les pages (profil ordinateur).
+Accessibilité 100, bonnes pratiques 100, SEO 100 sur toutes les pages (mobile et ordinateur).
 
+- **Instantanés pré-rendus** : au build, `scripts/prerender-shells.mjs` ouvre l'application
+  dans Chromium et capture l'accueil, la liste et une fiche (gabarit, n° `9999` remplacé au
+  chargement). Ils sont glissés dans `index.html` : la page s'affiche avant le JavaScript
+  (premier affichage 1,2 s au lieu de 2,5 s sur mobile), puis l'application la remplace sans
+  saut dès que son image principale est affichée (`src/shell.ts`). Le JavaScript n'est demandé
+  qu'une fois l'image de l'instantané arrivée (2 s au plus). Pas d'instantané en anglais ni en
+  mode shiny (le contenu serait différent) : l'app s'affiche alors comme avant. Sans Chromium au
+  build, l'étape est sautée avec un avertissement.
+- Fiche montée par étapes (statistiques d'abord, le reste aux images suivantes) : pas de longue
+  tâche au démarrage.
 - Liste virtualisée (TanStack Virtual) : seules les cartes visibles (quelques dizaines) sont dans le DOM, sur 1 351 entrées.
 - Images : artworks redimensionnés et convertis en WebP par [wsrv.nl](https://wsrv.nl)
   (~12 Ko au lieu de ~145 Ko), PNG d'origine en repli automatique ; l'image principale
@@ -97,7 +108,7 @@ Accessibilité 100, bonnes pratiques 100, SEO 100 sur toutes les pages (profil o
 - Code découpé par page, moteur d'animation chargé après le premier affichage, Three.js absent.
 - Noms traduits des jeux, groupes d'œufs, habitats… embarqués (`public/data/names.json`) :
   une fiche fait ~15 requêtes au lieu de ~60 à la première visite, aucune ensuite.
-- Gros rendus en transition React (pas de longue tâche bloquante), places réservées (CLS < 0,03).
+- Gros rendus en transition React (pas de longue tâche bloquante), places réservées (CLS < 0,01).
 
 ## Module 3D (`src/three/`) — masqué
 
@@ -143,9 +154,10 @@ servir `index.html` pour toutes les routes (application monopage).
   plusieurs centaines de Mo).
 - **Images** : sans réseau, seules les images déjà vues s'affichent. Si wsrv.nl est indisponible,
   les PNG d'origine (plus lourds) prennent le relais.
-- **Lighthouse mobile** : 78–93 selon la page en profil « 4G lente, CPU ÷4 » ; l'application
-  doit exécuter son JavaScript (React) avant d'afficher quoi que ce soit. Passer au-dessus de 90
-  partout demanderait un pré-rendu côté serveur, hors du périmètre de ce projet statique.
+- **Lighthouse mobile** : 90 et plus sur l'accueil, la liste et les fiches grâce aux instantanés ;
+  collection, comparateur et réglages (85–92) n'en ont pas, car leur contenu dépend des données
+  de l'utilisateur. En anglais ou en mode shiny, aucun instantané n'est affiché (scores
+  d'avant, 78–93).
 - **Données** : PokeAPI peut avoir quelques jours de retard sur les jeux récents ; certains noms
   (lieux, objets) n'existent qu'en anglais et apparaissent tels quels. L'index embarqué se met à
   jour avec `npm run build:index`.

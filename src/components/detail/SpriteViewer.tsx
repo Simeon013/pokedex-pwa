@@ -235,7 +235,7 @@ export function SpriteViewer({ id, name, sprites, glow, typeColors }: Props) {
 
       {/* Hauteur minimale réservée : la barre arrive avec la fiche sans décaler la page (CLS). */}
       <div className="flex min-h-[34px] flex-wrap items-center justify-center gap-2">
-        {!sprites && <div aria-hidden className="shimmer h-[34px] w-72 max-w-full rounded-2xl" />}
+        {!sprites && <div aria-hidden className="shimmer h-[34px] w-[229px] max-w-full rounded-2xl" />}
         {views.length > 1 && (
           <Segmented
             label={t('sprite.views')}

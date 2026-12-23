@@ -52,6 +52,7 @@ test.describe('Liste et recherche', () => {
     await page.reload();
     await page.getByRole('combobox', { name: 'Rechercher un Pokémon' }).fill('pikachu');
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'Retirer Pikachu des favoris' }).first()).toBeVisible();
+    // Après rechargement : instantané, démarrage de l'app puis lecture de la collection (IndexedDB).
+    await expect(page.getByRole('button', { name: 'Retirer Pikachu des favoris' }).first()).toBeVisible({ timeout: 15_000 });
   });
 });

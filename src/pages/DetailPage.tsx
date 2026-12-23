@@ -5,7 +5,7 @@
  * entrées du Pokédex, lieux de rencontre et jeux.
  */
 import { useIsPresent } from 'framer-motion';
-import { useEffect, useMemo } from 'react';
+import { startTransition, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '@/api/pokeapi';
 import { loadEvolution, loadPokemonDetail, prefetchDetails } from '@/api/queries';
@@ -94,8 +94,35 @@ function EvolutionSection({ chainId, speciesId }: { chainId: number | null; spec
   );
 }
 
+/**
+ * Montage progressif des sections : une étape par image, après la précédente.
+ * Une fiche complète montée d'un bloc est une longue tâche (des centaines de ms sur un
+ * téléphone modeste) ; en tranches, la page reste réactive. Les premières sections, visibles
+ * à l'ouverture, arrivent en premier.
+ */
+function useProgressiveStages(total: number, resetKey: unknown): number {
+  const [stage, setStage] = useState(1);
+  const [prevKey, setPrevKey] = useState(resetKey);
+  if (prevKey !== resetKey) {
+    setPrevKey(resetKey);
+    setStage(1);
+  }
+  useEffect(() => {
+    if (stage >= total) return;
+    const next = () => startTransition(() => setStage((s) => s + 1));
+    const idle = window.requestIdleCallback?.(next, { timeout: 120 });
+    const timer = idle === undefined ? setTimeout(next, 16) : undefined;
+    return () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      clearTimeout(timer);
+    };
+  }, [stage, total]);
+  return stage;
+}
+
 function DetailSections({ d }: { d: PokemonDetail }) {
   const t = useT();
+  const stage = useProgressiveStages(5, d.id);
   return (
     <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
       <Section id="stats" title={t('detail.stats')}>
@@ -105,28 +132,38 @@ function DetailSections({ d }: { d: PokemonDetail }) {
         <Section id="matchups" title={t('detail.matchups')}>
           <TypeMatchups types={d.types} />
         </Section>
-        <Section id="abilities" title={t('detail.abilities')}>
-          <Abilities abilities={d.abilities} />
+        {stage >= 2 && (
+          <Section id="abilities" title={t('detail.abilities')}>
+            <Abilities abilities={d.abilities} />
+          </Section>
+        )}
+      </div>
+      {stage >= 2 && (
+        <Section id="info" title={t('detail.info')} className="lg:col-span-2">
+          <InfoGrid d={d} />
         </Section>
-      </div>
-      <Section id="info" title={t('detail.info')} className="lg:col-span-2">
-        <InfoGrid d={d} />
-      </Section>
-      <div className="min-w-0 lg:col-span-2">
-        <EvolutionSection chainId={d.evolutionChainId} speciesId={d.speciesId} />
-      </div>
-      {d.forms.length > 1 && (
+      )}
+      {stage >= 3 && (
+        <div className="min-w-0 lg:col-span-2">
+          <EvolutionSection chainId={d.evolutionChainId} speciesId={d.speciesId} />
+        </div>
+      )}
+      {stage >= 4 && d.forms.length > 1 && (
         <Section id="forms" title={t('detail.forms')} className="lg:col-span-2" aside={<span className="text-sm text-muted">{d.forms.length}</span>}>
           <FormsList forms={d.forms} currentId={d.id} />
         </Section>
       )}
-      <Section id="entries" title={t('detail.entries')} className="lg:col-span-2">
-        <FlavorTexts entries={d.flavorTexts} />
-      </Section>
-      <Section id="locations" title={t('detail.locations')} className={d.games.length ? '' : 'lg:col-span-2'}>
-        <Encounters pokemonId={d.id} />
-      </Section>
-      {d.games.length > 0 && (
+      {stage >= 4 && (
+        <Section id="entries" title={t('detail.entries')} className="lg:col-span-2">
+          <FlavorTexts entries={d.flavorTexts} />
+        </Section>
+      )}
+      {stage >= 5 && (
+        <Section id="locations" title={t('detail.locations')} className={d.games.length ? '' : 'lg:col-span-2'}>
+          <Encounters pokemonId={d.id} />
+        </Section>
+      )}
+      {stage >= 5 && d.games.length > 0 && (
         <Section id="games" title={t('detail.games')}>
           <GamesList games={d.games} />
         </Section>
@@ -246,11 +283,12 @@ export default function DetailPage() {
           <div className="min-w-0">
             <p className="font-mono text-sm font-semibold text-muted">{formatDexNumber(entry?.speciesId ?? d?.speciesId ?? id)}</p>
             <div className="flex items-start gap-2">
-              <h1 className="text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">{name}</h1>
+              <h1 className="min-h-[1lh] text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">{name}</h1>
               <FavoriteButton id={id} name={name} className="mt-1 shrink-0" />
             </div>
-            {d ? <p className="mt-1 text-muted">{d.genera[lang] ?? d.genera.en}</p> : <div className="shimmer mt-2 h-4 w-40 rounded" />}
-            <div className="mt-4 flex flex-wrap gap-2">
+            {d ? <p className="mt-1 text-muted">{d.genera[lang] ?? d.genera.en}</p> : <div className="mt-1 flex h-[1lh] items-center"><div className="shimmer h-4 w-40 rounded" /></div>}
+            {/* Hauteur d'un badge réservée : les types arrivent avec l'index sans décaler la suite. */}
+            <div className="mt-4 flex min-h-7 flex-wrap gap-2">
               {types.map((type) => (
                 <TypeBadge key={type} type={type} size="md" />
               ))}

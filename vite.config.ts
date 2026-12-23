@@ -9,6 +9,58 @@ export default defineConfig({
   // Sous-chemin de déploiement (GitHub Pages : /pokedex-pwa/). Racine par défaut (Vercel, Netlify, local).
   base: process.env.BASE_PATH ?? '/',
   plugins: [
+    {
+      // Le JavaScript de l'app passe après l'instantané pré-rendu et son image principale :
+      // la page s'affiche d'abord, l'app prend le relais ensuite (voir src/shell.ts).
+      // Avec un instantané, le JavaScript n'est demandé qu'une fois cette image arrivée (2 s au plus) ;
+      // sans instantané (autres pages, anglais, shiny), immédiatement.
+      name: 'deferred-app-js',
+      transformIndexHtml: {
+        order: 'post',
+        handler: (html) => {
+          const entry = /<script type="module" crossorigin src="([^"]+)"><\/script>\s*/.exec(html);
+          if (!entry) return html;
+          const preloads = [...html.matchAll(/<link rel="modulepreload" crossorigin href="([^"]+)">\s*/g)];
+          let out = html.replace(entry[0], '');
+          for (const p of preloads) out = out.replace(p[0], '');
+          const boot = `<script>
+      (function () {
+        var done = false;
+        function boot() {
+          if (done) return;
+          done = true;
+          ${JSON.stringify(preloads.map((p) => p[1]))}.forEach(function (href) {
+            var l = document.createElement('link');
+            l.rel = 'modulepreload';
+            l.crossOrigin = '';
+            l.href = href;
+            l.fetchPriority = 'high';
+            document.head.appendChild(l);
+          });
+          var s = document.createElement('script');
+          s.type = 'module';
+          s.crossOrigin = '';
+          s.src = ${JSON.stringify(entry[1])};
+          // Priorité haute : soit il n'y a pas d'instantané, soit son image est déjà arrivée.
+          s.fetchPriority = 'high';
+          document.head.appendChild(s);
+        }
+        var imgs = document.querySelectorAll('#shell img[fetchpriority="high"]'), left = imgs.length;
+        if (!left) return boot();
+        var one = function () {
+          if (--left <= 0) boot();
+        };
+        imgs.forEach(function (img) {
+          if (img.complete) one();
+          else (img.addEventListener('load', one), img.addEventListener('error', one));
+        });
+        setTimeout(boot, 2000);
+      })();
+    </script>`;
+          return out.replace('</body>', `${boot}\n  </body>`);
+        },
+      },
+    },
     react(),
     tailwindcss(),
     VitePWA({

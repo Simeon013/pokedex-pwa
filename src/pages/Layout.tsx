@@ -11,6 +11,7 @@ import { useHotkey } from '@/hooks/useHotkey';
 import { useTrackListLocation } from '@/hooks/useBackToList';
 import { useIndexStore } from '@/store/pokedexIndex';
 import { useSettings } from '@/store/settings';
+import { revealWhenReady } from '@/shell';
 
 export default function Layout() {
   const t = useT();
@@ -22,6 +23,9 @@ export default function Layout() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Remplace l'instantané pré-rendu (s'il y en a un) dès que la page est prête.
+  useEffect(revealWhenReady, []);
 
   // Touche S : bascule le mode shiny partout.
   const toggleShiny = useSettings((s) => s.toggleShiny);
