@@ -22,6 +22,9 @@ export interface FilterState {
   onlyCaught: boolean;
   onlySeen: boolean;
   includeForms: boolean;
+  /** Recherche inversée : attaque apprise, talent possible (slugs PokeAPI). */
+  move: string | null;
+  ability: string | null;
   sort: SortKey;
   dir: SortDir;
 }
@@ -38,6 +41,8 @@ export const DEFAULT_FILTERS: FilterState = {
   onlyCaught: false,
   onlySeen: false,
   includeForms: false,
+  move: null,
+  ability: null,
   sort: 'id',
   dir: 'asc',
 };
@@ -130,8 +135,9 @@ function matchesRarity(e: IndexEntry, r: RarityFilter): boolean {
   }
 }
 
-export function matchesFilters(e: IndexEntry, f: FilterState, c: CollectionSets): boolean {
+export function matchesFilters(e: IndexEntry, f: FilterState, c: CollectionSets, allowed: ReadonlySet<number> | null = null): boolean {
   if (!f.includeForms && !e.isDefault) return false;
+  if (allowed && !allowed.has(e.id)) return false;
   if (f.types.length > 0) {
     const ok = f.typeMode === 'all' ? f.types.every((t) => e.types.includes(t)) : f.types.some((t) => e.types.includes(t));
     if (!ok) return false;
@@ -168,12 +174,12 @@ export function compareEntries(a: IndexEntry, b: IndexEntry, key: SortKey, dir: 
  * Applique recherche + filtres + tri. Avec une recherche, les meilleurs scores
  * passent devant, puis l'ordre demandé départage.
  */
-export function applyFilters(entries: readonly IndexEntry[], f: FilterState, c: CollectionSets, lang: Lang): IndexEntry[] {
+export function applyFilters(entries: readonly IndexEntry[], f: FilterState, c: CollectionSets, lang: Lang, allowed: ReadonlySet<number> | null = null): IndexEntry[] {
   const query = f.query.trim();
   const scored: Array<{ e: IndexEntry; s: number }> = [];
   for (const e of entries) {
     // Une recherche inclut les formes alternatives même si elles sont masquées par défaut.
-    if (!matchesFilters(e, query ? { ...f, includeForms: true } : f, c)) continue;
+    if (!matchesFilters(e, query ? { ...f, includeForms: true } : f, c, allowed)) continue;
     if (query) {
       const s = matchScore(e, query, lang);
       if (s === null) continue;
@@ -207,6 +213,8 @@ export function activeFilterCount(f: FilterState): number {
     (f.generations.length > 0 ? 1 : 0) +
     (f.regions.length > 0 ? 1 : 0) +
     (f.rarity !== 'all' ? 1 : 0) +
+    (f.move ? 1 : 0) +
+    (f.ability ? 1 : 0) +
     [f.onlyFavorites, f.onlyShinyFound, f.onlyCaught, f.onlySeen, f.includeForms].filter(Boolean).length
   );
 }

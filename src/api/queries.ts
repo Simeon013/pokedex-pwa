@@ -10,6 +10,7 @@ import type { EncounterGroup, EvolutionNode, IndexEntry, Lang, LocalizedNames, P
 import { buildIndex, INDEX_VERSION, type BuildProgress } from './indexBuilder';
 import { groupEncounters, localizedNames, toPokemonDetail } from './normalize';
 import { ApiError, idFromUrl, pokeapi, type LocalizedKind } from './pokeapi';
+import type { LearnersFile } from '@/domain/learners';
 
 /** L'index statique est servi par l'app elle-même (précaché par le Service Worker). */
 async function fetchStaticIndex(): Promise<PokedexIndex> {
@@ -120,6 +121,17 @@ export function loadMovesTable(): Promise<MovesTable> {
   });
   movesTable.catch(() => (movesTable = null));
   return movesTable;
+}
+
+let learners: Promise<LearnersFile> | null = null;
+/** Table embarquée de la recherche inversée (attaque/talent → Pokémon), chargée une fois. */
+export function loadLearners(): Promise<LearnersFile> {
+  learners ??= fetch(`${import.meta.env.BASE_URL}data/learners.json`).then((r) => {
+    if (!r.ok) throw new ApiError('http', 'data/learners.json', r.status);
+    return r.json() as Promise<LearnersFile>;
+  });
+  learners.catch(() => (learners = null));
+  return learners;
 }
 
 /** Précharge les fiches voisines (navigation ← →) sans bloquer. */

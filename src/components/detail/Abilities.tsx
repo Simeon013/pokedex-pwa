@@ -1,5 +1,6 @@
 /** Talents (normaux et caché) avec nom et description traduits. */
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { prettifySlug } from '@/api/normalize';
 import { loadAbility, type AbilityInfo } from '@/api/queries';
 import type { AbilityRef } from '@/domain/models';
@@ -41,6 +42,9 @@ function AbilityCard({ ability }: { ability: AbilityRef }) {
       ) : !failed ? (
         <div className="shimmer mt-2 h-3.5 w-4/5 rounded" aria-hidden />
       ) : null}
+      <Link to={`/pokedex?ability=${ability.slug}`} className="mt-1.5 inline-block text-xs font-bold text-accent underline-offset-2 hover:underline">
+        {t('learn.whoElseAbility', { name })} →
+      </Link>
     </li>
   );
 }

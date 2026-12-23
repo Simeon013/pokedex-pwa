@@ -14,6 +14,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useT } from '@/i18n';
 import { useFilters } from '@/store/filters';
+import { LearnFilter } from './LearnFilter';
 import { TypeIcon } from './TypeIcon';
 import { Chip } from './ui/Chip';
 import { CloseIcon } from './ui/Icons';
@@ -188,6 +189,10 @@ export function FiltersPanel({ open, onClose, resultCount }: Props) {
                     </Chip>
                   </div>
                 )}
+              </Section>
+
+              <Section title={t('learn.section')}>
+                <LearnFilter />
               </Section>
 
               <Section title={t('filters.generations')}>

@@ -155,6 +155,8 @@ export interface Move {
   names: Name[];
   effect_entries: VerboseEffect[];
   flavor_text_entries: AbilityFlavorText[];
+  /** Pokémon (et formes) qui peuvent l'apprendre, tous jeux confondus. */
+  learned_by_pokemon?: NamedAPIResource[];
 }
 
 export interface VersionGroup {
@@ -286,6 +288,7 @@ export interface Ability {
   names: Name[];
   effect_entries: VerboseEffect[];
   flavor_text_entries: AbilityFlavorText[];
+  pokemon?: Array<{ is_hidden: boolean; slot: number; pokemon: NamedAPIResource }>;
 }
 
 export interface Item {

@@ -22,6 +22,7 @@ import { pokeapi, setFetchImplementation, type LocalizedKind } from '../src/api/
 import { ITEM_CATEGORIES, type AbilitiesItemsTable, type AbilityData } from '../src/domain/abilitiesItems.ts';
 import { versionGroupName, type MoveInfo, type MovesTable } from '../src/domain/moves.ts';
 import { STATIC_NAME_KINDS } from '../src/domain/staticNames.ts';
+import { encodeIds, idFromUrl, type LearnersFile } from '../src/domain/learners.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const cacheDir = join(root, '.cache', 'pokeapi');
@@ -29,6 +30,7 @@ const outFile = join(root, 'public', 'data', 'index.json');
 const namesFile = join(root, 'public', 'data', 'names.json');
 const movesFile = join(root, 'public', 'data', 'moves.json');
 const abilitiesItemsFile = join(root, 'public', 'data', 'abilities-items.json');
+const learnersFile = join(root, 'public', 'data', 'learners.json');
 const force = process.argv.includes('--force');
 
 if (process.env.HTTPS_PROXY || process.env.https_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
@@ -211,11 +213,44 @@ async function buildAbilitiesItems() {
   console.log(`✔ ${Object.keys(abilities).length} talents, ${Object.keys(items).length} objets → public/data/abilities-items.json (${(json.length / 1024).toFixed(0)} Ko)`);
 }
 
-const only = process.argv.includes('--abilities-items');
-(only ? Promise.resolve().then(buildAbilitiesItems) : main()
+/** Recherche inversée : attaque → Pokémon qui l'apprennent, talent → Pokémon qui l'ont. */
+async function buildLearners() {
+  const known = new Set((JSON.parse(await readFile(outFile, 'utf8')) as { entries: Array<{ id: number }> }).entries.map((e) => e.id));
+  const ids = (list: Array<{ url: string }>) => list.map((p) => idFromUrl(p.url)).filter((id): id is number => id !== null && known.has(id));
+  const moveSlugs = Object.keys((JSON.parse(await readFile(movesFile, 'utf8')) as MovesTable).moves);
+  const abilitySlugs = Object.keys((JSON.parse(await readFile(abilitiesItemsFile, 'utf8')) as AbilitiesItemsTable).abilities);
+  const moves: LearnersFile['moves'] = {};
+  const abilities: LearnersFile['abilities'] = {};
+  for (let i = 0; i < moveSlugs.length; i += 16) {
+    await Promise.all(
+      moveSlugs.slice(i, i + 16).map(async (slug) => {
+        const list = ids((await pokeapi.move(slug)).learned_by_pokemon ?? []);
+        if (list.length) moves[slug] = encodeIds(list);
+      }),
+    );
+  }
+  for (let i = 0; i < abilitySlugs.length; i += 16) {
+    await Promise.all(
+      abilitySlugs.slice(i, i + 16).map(async (slug) => {
+        const pokemon = (await pokeapi.ability(slug)).pokemon ?? [];
+        const all = ids(pokemon.map((p) => p.pokemon));
+        if (!all.length) return;
+        const hidden = ids(pokemon.filter((p) => p.is_hidden).map((p) => p.pokemon));
+        abilities[slug] = hidden.length ? { all: encodeIds(all), hidden: encodeIds(hidden) } : { all: encodeIds(all) };
+      }),
+    );
+  }
+  const json = JSON.stringify({ moves, abilities } satisfies LearnersFile);
+  await writeFile(learnersFile, json);
+  console.log(`✔ ${Object.keys(moves).length} attaques, ${Object.keys(abilities).length} talents → public/data/learners.json (${(json.length / 1024).toFixed(0)} Ko)`);
+}
+
+const only = process.argv.includes('--abilities-items') ? buildAbilitiesItems : process.argv.includes('--learners') ? buildLearners : null;
+(only ? Promise.resolve().then(only) : main()
   .then(buildNames)
   .then(buildMoves)
-  .then(buildAbilitiesItems))
+  .then(buildAbilitiesItems)
+  .then(buildLearners))
   .catch((err: unknown) => {
     console.error('\n✖ Échec de la génération de l’index :', err);
     process.exit(1);

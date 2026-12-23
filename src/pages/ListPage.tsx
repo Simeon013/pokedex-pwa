@@ -3,7 +3,9 @@
  */
 import { m } from 'framer-motion';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { FiltersPanel, SORT_KEYS } from '@/components/FiltersPanel';
+import { LearnChips, useAllowedIds } from '@/components/LearnFilter';
 import { ErrorState } from '@/components/Feedback';
 import { PokemonCard, PokemonCardSkeleton } from '@/components/PokemonCard';
 import { TypeIcon } from '@/components/TypeIcon';
@@ -37,16 +39,29 @@ export default function ListPage() {
   const { status, index, error, progress, load } = useIndexStore();
   const filters = useFilters(useShallow(selectFilterState));
   const { toggleType, setSort, setDir, reset } = useFilters(useShallow((s) => ({ toggleType: s.toggleType, setSort: s.setSort, setDir: s.setDir, reset: s.reset })));
+
+  // Lien depuis une fiche (« Qui d'autre l'apprend ? ») : /pokedex?move=earthquake ou ?ability=levitate.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const move = params.get('move');
+    const ability = params.get('ability');
+    if (!move && !ability) return;
+    reset();
+    useFilters.setState({ move: move && /^[a-z0-9-]{1,40}$/.test(move) ? move : null, ability: ability && /^[a-z0-9-]{1,40}$/.test(ability) ? ability : null });
+    setParams({}, { replace: true });
+  }, [params, reset, setParams]);
   const collection = useCollectionSets();
   const [panelOpen, setPanelOpen] = useState(false);
   const closePanel = useCallback(() => setPanelOpen(false), []);
 
   // Le filtrage (1 351 entrées) est rapide, mais on le rend interruptible pour garder la saisie fluide.
   const deferredFilters = useDeferredValue(filters);
+  const allowed = useAllowedIds(deferredFilters.move, deferredFilters.ability);
   const results = useMemo(
-    () => (index ? applyFilters(index.entries, deferredFilters, collection, lang) : []),
-    [index, deferredFilters, collection, lang],
+    () => (index && allowed !== 'loading' && allowed !== 'error' ? applyFilters(index.entries, deferredFilters, collection, lang, allowed) : []),
+    [index, deferredFilters, collection, lang, allowed],
   );
+  const learnPending = allowed === 'loading';
 
   const shownAt = useRef(0);
   useEffect(() => {
@@ -114,7 +129,8 @@ export default function ListPage() {
             <FilterIcon />
           </IconButton>
         </div>
-        {status === 'ready' && (
+        <LearnChips />
+        {status === 'ready' && !learnPending && (
           // Titre de niveau 2 : les cartes (h3) suivent une hiérarchie continue.
           <h2 className="mt-2 text-xs font-medium text-muted" aria-live="polite">
             {results.length === 1 ? t('list.resultsOne') : t('list.results', { count: formatNumber(results.length, lang) })}
@@ -142,7 +158,15 @@ export default function ListPage() {
         </div>
       )}
 
-      {status === 'ready' && results.length === 0 && (
+      {status === 'ready' && learnPending && (
+        <p role="status" className="my-8 text-center text-sm text-muted">
+          {t('learn.loading')}
+        </p>
+      )}
+
+      {status === 'ready' && allowed === 'error' && <ErrorState message={t('learn.error')} offline={!online} onRetry={() => location.reload()} />}
+
+      {status === 'ready' && !learnPending && allowed !== 'error' && results.length === 0 && (
         <m.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="glass mx-auto my-12 max-w-md rounded-3xl p-8 text-center">
           <p className="text-4xl" aria-hidden>
             🔍

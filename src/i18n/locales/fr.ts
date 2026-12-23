@@ -470,6 +470,22 @@ export const fr = {
     moveSlot: 'Attaque {n}',
     loadingMoves: 'Chargement…',
   },
+  learn: {
+    section: 'Attaque et talent',
+    move: 'Apprend l’attaque',
+    movePlaceholder: 'Ex. Séisme, Lance-Flammes…',
+    ability: 'Peut avoir le talent',
+    abilityPlaceholder: 'Ex. Lévitation, Statik…',
+    loading: 'Chargement…',
+    hint: 'Toutes méthodes et tous jeux confondus (niveau, CT, œuf, maître…). Talent caché compris.',
+    error: 'Impossible de charger les attaques et talents.',
+    chipMove: 'Apprend : {name}',
+    chipAbility: 'Talent : {name}',
+    clear: 'Retirer « {name} »',
+    active: 'Recherche par attaque ou talent',
+    whoElseMove: 'Qui d’autre apprend {name} ?',
+    whoElseAbility: 'Qui d’autre a {name} ?',
+  },
   quiz: {
     daily: {
       title: 'Défi du jour',

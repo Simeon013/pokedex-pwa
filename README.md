@@ -29,7 +29,7 @@ npm run dev          # http://localhost:5173
 npm run test         # tests unitaires (Vitest)
 npm run test:e2e     # parcours navigateur (Playwright)
 npm run build        # build de production dans dist/
-npm run build:index  # régénère public/data/ (index, noms traduits, attaques) depuis PokeAPI
+npm run build:index  # régénère public/data/ (index, noms traduits, attaques, talents et objets, recherche inversée) depuis PokeAPI
 ```
 
 ## Pages
@@ -37,7 +37,7 @@ npm run build:index  # régénère public/data/ (index, noms traduits, attaques)
 | Route | Contenu |
 | --- | --- |
 | `/` | Accueil : Pokémon du jour (le même pour tous ce jour-là), raccourcis, aperçu de la collection. |
-| `/pokedex` | Liste virtualisée, recherche, filtres, tri. |
+| `/pokedex` | Liste virtualisée, recherche, filtres, tri. **Recherche inversée** : « apprend l'attaque » (ex. Séisme) et « peut avoir le talent » (ex. Lévitation), combinables avec les autres filtres ; liens « Qui d'autre… ? » depuis les attaques et talents d'une fiche. |
 | `/pokemon/:id` | Fiche complète, dont l'**arbre d'évolution** (conditions avec icônes et image des objets, branches, choix des formes régionales : Raichu d'Alola, Typhlosion de Hisui… ; au clic, l'image vole jusqu'à la fiche suivante) et les **attaques** apprises par jeu (niveau, CT, œuf, maître, autres : type, catégorie, puissance, précision, PP, description), tableau triable ; boutons Vu / Capturé / Shiny obtenu, favori, lien « Comparer ». |
 | `/collection` | Anneaux de complétion, progression par région, listes, export / import JSON. |
 | `/team` | **Équipes** : 6 Pokémon avec talent, objet tenu et 4 attaques chacun (parmi celles qu'il peut apprendre), plusieurs équipes enregistrées, ordre modifiable. Analyse : faiblesses communes, tableau défensif type × membre, couverture offensive d'après les attaques choisies. Talents et objets qui changent les dégâts pris en compte (Lévitation, Absorb Eau, Filtre, Garde Mystik, Ballon, baies anti-type…, marqués d'un point orange). Partage par lien (`/team?t=25:thunderbolt.surf:static:light-ball,6&n=Kanto`) avec import. Bouton « Ajouter à l'équipe » sur chaque fiche. |
@@ -175,6 +175,8 @@ servir `index.html` pour toutes les routes (application monopage).
   que sur GitHub Pages (pages statiques générées) et seulement en français. Sur Vercel et Netlify,
   toutes les adresses servent `index.html` (aperçu générique). Le mode présentation
   (`/present/25`) a aussi ses pages (~6 Ko, sans instantané).
+- **Recherche inversée** : PokeAPI indique qu'un Pokémon *peut* apprendre une attaque, tous jeux et
+  méthodes confondus, sans dire dans quel jeu ; une attaque retirée des jeux récents compte toujours.
 - **Défi du jour** : « le même pour tout le monde » suppose la même date locale ; deux personnes de
   fuseaux différents peuvent avoir des défis différents au même instant. Le résultat est gardé sur
   l'appareil seulement : rien n'empêche de rejouer sur un autre appareil ou après avoir effacé les

@@ -16,6 +16,8 @@ export interface FiltersStore extends FilterState {
   toggleRegion: (r: Region) => void;
   setRarity: (r: FilterState['rarity']) => void;
   setFlag: (key: 'onlyFavorites' | 'onlyShinyFound' | 'onlyCaught' | 'onlySeen' | 'includeForms', value: boolean) => void;
+  setMove: (slug: string | null) => void;
+  setAbility: (slug: string | null) => void;
   setSort: (sort: SortKey, dir?: SortDir) => void;
   setDir: (dir: SortDir) => void;
   reset: () => void;
@@ -30,6 +32,8 @@ export const useFilters = create<FiltersStore>()((set) => ({
   toggleRegion: (r) => set((s) => ({ regions: toggle(s.regions, r) })),
   setRarity: (rarity) => set({ rarity }),
   setFlag: (key, value) => set({ [key]: value }),
+  setMove: (move) => set({ move }),
+  setAbility: (ability) => set({ ability }),
   setSort: (sort, dir) => set((s) => ({ sort, dir: dir ?? (sort === 'id' || sort === 'name' ? 'asc' : s.sort === sort ? s.dir : 'desc') })),
   setDir: (dir) => set({ dir }),
   reset: () => set({ ...DEFAULT_FILTERS }),
@@ -37,6 +41,6 @@ export const useFilters = create<FiltersStore>()((set) => ({
 
 /** Extrait l'état pur (sans les actions) pour `applyFilters`. */
 export function selectFilterState(s: FiltersStore): FilterState {
-  const { query, types, typeMode, generations, regions, rarity, onlyFavorites, onlyShinyFound, onlyCaught, onlySeen, includeForms, sort, dir } = s;
-  return { query, types, typeMode, generations, regions, rarity, onlyFavorites, onlyShinyFound, onlyCaught, onlySeen, includeForms, sort, dir };
+  const { query, types, typeMode, generations, regions, rarity, onlyFavorites, onlyShinyFound, onlyCaught, onlySeen, includeForms, move, ability, sort, dir } = s;
+  return { query, types, typeMode, generations, regions, rarity, onlyFavorites, onlyShinyFound, onlyCaught, onlySeen, includeForms, move, ability, sort, dir };
 }

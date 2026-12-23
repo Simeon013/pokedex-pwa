@@ -4,6 +4,7 @@
  * (`public/data/moves.json`) + attaques du Pokémon (une requête, déjà en cache après la fiche).
  */
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { prettifySlug } from '@/api/normalize';
 import { loadLearnset, loadMovesTable } from '@/api/queries';
 import { TypeBadge } from '@/components/TypeBadge';
@@ -131,6 +132,9 @@ function MoveDetails({ row, id, colSpan }: { row: MoveRow; id: string; colSpan: 
           {info && info.priority !== 0 && <span>{t('moves.priority', { n: info.priority > 0 ? `+${info.priority}` : info.priority })}</span>}
           {row.method !== 'level-up' && row.method !== 'machine' && <span>{method}</span>}
         </p>
+        <Link to={`/pokedex?move=${row.slug}`} className="mt-2 inline-block text-xs font-bold text-accent underline-offset-2 hover:underline">
+          {t('learn.whoElseMove', { name: info ? (info.names[lang] ?? info.names.en) : prettifySlug(row.slug) })} →
+        </Link>
       </td>
     </tr>
   );

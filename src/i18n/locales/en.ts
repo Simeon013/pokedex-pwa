@@ -472,6 +472,22 @@ export const en: Messages = {
     moveSlot: 'Move {n}',
     loadingMoves: 'Loading…',
   },
+  learn: {
+    section: 'Move and ability',
+    move: 'Learns the move',
+    movePlaceholder: 'E.g. Earthquake, Flamethrower…',
+    ability: 'Can have the ability',
+    abilityPlaceholder: 'E.g. Levitate, Static…',
+    loading: 'Loading…',
+    hint: 'Any method and any game (level, TM, egg, tutor…). Hidden abilities included.',
+    error: 'Could not load moves and abilities.',
+    chipMove: 'Learns: {name}',
+    chipAbility: 'Ability: {name}',
+    clear: 'Remove “{name}”',
+    active: 'Search by move or ability',
+    whoElseMove: 'Who else learns {name}?',
+    whoElseAbility: 'Who else has {name}?',
+  },
   quiz: {
     daily: {
       title: 'Daily challenge',
