@@ -4,14 +4,14 @@
  * téléchargement supplémentaire.
  */
 import { AnimatePresence, m } from 'framer-motion';
-import { useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { PokemonImage } from '@/components/PokemonImage';
+import { PokemonPicker } from '@/components/PokemonPicker';
 import { RadarChart } from '@/components/RadarChart';
 import { TypeBadge } from '@/components/TypeBadge';
 import { CloseIcon } from '@/components/ui/Icons';
 import { bestValues, MAX_COMPARED, parseCompareIds, radarScale } from '@/domain/compare';
-import { displayName, suggest } from '@/domain/filters';
+import { displayName } from '@/domain/filters';
 import { STAT_KEYS, type IndexEntry, type TypeName } from '@/domain/models';
 import { defensiveProfile } from '@/domain/typeChart';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -21,69 +21,6 @@ import { useSettings } from '@/store/settings';
 
 /** Couleurs des séries (distinctes en clair comme en sombre). */
 const SERIES = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
-/** Référence stable : un `[]` recréé à chaque lecture du store ferait boucler le rendu. */
-const NO_ENTRIES: IndexEntry[] = [];
-
-function Picker({ onPick, exclude }: { onPick: (e: IndexEntry) => void; exclude: number[] }) {
-  const t = useT();
-  const lang = useLang();
-  const entries = useIndexStore((s) => s.index?.entries ?? NO_ENTRIES);
-  const [q, setQ] = useState('');
-  const [active, setActive] = useState(0);
-  const listId = useId();
-  const results = useMemo(() => suggest(entries, q, lang, 8).filter((e) => !exclude.includes(e.id)), [entries, q, lang, exclude]);
-  const pick = (e: IndexEntry) => {
-    onPick(e);
-    setQ('');
-    setActive(0);
-  };
-  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown') setActive((a) => Math.min(a + 1, results.length - 1));
-    else if (e.key === 'ArrowUp') setActive((a) => Math.max(a - 1, 0));
-    else if (e.key === 'Enter' && results[active]) pick(results[active]);
-    else return;
-    e.preventDefault();
-  };
-  return (
-    <div className="relative">
-      <input
-        type="search"
-        role="combobox"
-        aria-expanded={results.length > 0}
-        aria-controls={listId}
-        aria-activedescendant={results[active] ? `${listId}-${results[active].id}` : undefined}
-        aria-label={t('compare.addLabel')}
-        placeholder={`${t('compare.add')} : ${t('search.placeholder')}`}
-        value={q}
-        onChange={(e) => {
-          setQ(e.target.value);
-          setActive(0);
-        }}
-        onKeyDown={onKey}
-        className="w-full rounded-2xl border border-line bg-surface px-4 py-3 outline-none focus:border-accent"
-      />
-      {results.length > 0 && (
-        <ul id={listId} role="listbox" aria-label={t('search.suggestions')} className="glass absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-auto rounded-2xl p-1.5 shadow-2xl">
-          {results.map((e, i) => (
-            <li
-              key={e.id}
-              id={`${listId}-${e.id}`}
-              role="option"
-              aria-selected={i === active}
-              onMouseDown={(ev) => ev.preventDefault()}
-              onClick={() => pick(e)}
-              className={`flex cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 ${i === active ? 'bg-surface-2' : ''}`}
-            >
-              <PokemonImage id={e.id} alt="" size={36} className="size-9" />
-              <span className="font-mono text-xs text-muted">{formatDexNumber(e.speciesId)}</span>
-              <span className="font-semibold">{displayName(e, lang)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 function TypeList({ items }: { items: Array<{ type: TypeName; multiplier?: number }> }) {
   const t = useT();
@@ -121,7 +58,7 @@ export default function ComparePage() {
       <p className="mt-1 text-muted">{t('compare.subtitle')}</p>
 
       <div className="mt-5 max-w-xl">
-        {ids.length < MAX_COMPARED ? <Picker exclude={ids} onPick={(e) => setIds([...ids, e.id])} /> : <p className="text-sm font-semibold text-muted">{t('compare.full')}</p>}
+        {ids.length < MAX_COMPARED ? <PokemonPicker exclude={ids} label={t('compare.addLabel')} placeholder={`${t('compare.add')} : ${t('search.placeholder')}`} onPick={(e) => setIds([...ids, e.id])} /> : <p className="text-sm font-semibold text-muted">{t('compare.full')}</p>}
       </div>
 
       {entries.length === 0 ? (

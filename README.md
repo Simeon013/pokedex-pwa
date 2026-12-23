@@ -40,6 +40,7 @@ npm run build:index  # régénère public/data/ (index, noms traduits, attaques)
 | `/pokedex` | Liste virtualisée, recherche, filtres, tri. |
 | `/pokemon/:id` | Fiche complète, dont les **attaques** apprises par jeu (niveau, CT, œuf, maître, autres : type, catégorie, puissance, précision, PP, description), tableau triable ; boutons Vu / Capturé / Shiny obtenu, favori, lien « Comparer ». |
 | `/collection` | Anneaux de complétion, progression par région, listes, export / import JSON. |
+| `/team` | **Équipes** : 6 Pokémon et 4 attaques chacun (parmi celles qu'il peut apprendre), plusieurs équipes enregistrées, ordre modifiable. Analyse : faiblesses communes, tableau défensif type × membre, couverture offensive d'après les attaques choisies. Partage par lien (`/team?t=25:thunderbolt.surf,6&n=Kanto`) avec import. Bouton « Ajouter à l'équipe » sur chaque fiche. |
 | `/compare?ids=6,9` | Jusqu'à 4 Pokémon : radar des stats, tableau (meilleures valeurs), faiblesses. URL partageable. |
 | `/settings` | Thème, langue, animations, son, cache hors ligne, installation. |
 | `/present/:id` | Mode présentation plein écran : un Pokémon à la fois, lecture automatique (8 s). |
@@ -86,7 +87,7 @@ Mesures Lighthouse 12 sur le build de production (`vite preview`), décembre 202
 | Accueil | 99 | 90–95 |
 | Pokédex | 99 | 91–98 |
 | Fiche | 99 | 94–96 |
-| Collection, comparateur | 99–100 | 85–92 |
+| Collection, comparateur, équipes | 99–100 | 84–93 |
 | Réglages | 100 | 87–89 |
 
 Accessibilité 100, bonnes pratiques 100, SEO 100 sur toutes les pages (mobile et ordinateur).
@@ -158,8 +159,8 @@ servir `index.html` pour toutes les routes (application monopage).
 - **Images** : sans réseau, seules les images déjà vues s'affichent. Si wsrv.nl est indisponible,
   les PNG d'origine (plus lourds) prennent le relais.
 - **Lighthouse mobile** : 90 et plus sur l'accueil, la liste et les fiches grâce aux instantanés ;
-  collection, comparateur et réglages (85–92) n'en ont pas, car leur contenu dépend des données
-  de l'utilisateur. En anglais ou en mode shiny, aucun instantané n'est affiché (scores
+  collection, comparateur, équipes et réglages (84–93) n'en ont pas, car leur contenu dépend des
+  données de l'utilisateur. En anglais ou en mode shiny, aucun instantané n'est affiché (scores
   d'avant, 78–93).
 - **Données** : PokeAPI peut avoir quelques jours de retard sur les jeux récents ; certains noms
   (lieux, objets) n'existent qu'en anglais et apparaissent tels quels. L'index embarqué se met à
@@ -171,6 +172,9 @@ servir `index.html` pour toutes les routes (application monopage).
   (PokeAPI ne donne les anciennes valeurs que partiellement). Les numéros de CT ne sont pas
   affichés. Les attaques « Obscur » de Colosseum / XD ne sont pas reprises. Pour Pokémon
   Champions, PokeAPI ne liste que la méthode « Entraînement » (onglet « Autres »).
+- **Équipes** : l'analyse porte sur les types (faiblesses, couverture) ; talents, objets, natures
+  et statistiques effectives ne sont pas pris en compte. Les attaques proposées sont celles que le
+  Pokémon apprend dans au moins un jeu.
 - **Plein écran** : indisponible sur iPhone (Safari ne le permet que pour les vidéos) ; la
   présentation y occupe tout de même tout l'écran du navigateur.
 - **Langues** : interface en français et en anglais seulement.

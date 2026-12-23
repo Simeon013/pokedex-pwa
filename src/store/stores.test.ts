@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { messagesFor, translate } from '@/i18n';
 import { exportCollection, useCollection } from './collection';
 import { selectFilterState, useFilters } from './filters';
+import { useTeams } from './teams';
 
 beforeEach(() => {
   useCollection.getState().clear();
   useFilters.getState().reset();
+  useTeams.getState().clear();
 });
 
 describe('collection', () => {
@@ -28,6 +30,44 @@ describe('collection', () => {
     expect(useCollection.getState().favorites).toEqual([1]);
     expect(useCollection.getState().importData({ nope: 1 })).toBe(false);
     expect(useCollection.getState().importData({ favorites: ['x'] })).toBe(false);
+  });
+});
+
+describe('équipes', () => {
+  it('crée l’équipe au premier ajout, 6 membres au plus', () => {
+    const t = useTeams.getState();
+    for (const id of [1, 4, 7, 25, 25, 133]) expect(t.addMember(id, 'Équipe 1')).toBe(true);
+    expect(useTeams.getState().addMember(150, 'Équipe 1')).toBe(false);
+    const team = useTeams.getState().teams[0]!;
+    expect(team.name).toBe('Équipe 1');
+    expect(team.members.map((m) => m.id)).toEqual([1, 4, 7, 25, 25, 133]);
+    expect(useTeams.getState().activeId).toBe(team.id);
+  });
+  it('attaques : 4 au plus, sans doublon ni trou', () => {
+    const t = useTeams.getState();
+    t.addMember(25, 'A');
+    const id = useTeams.getState().activeId!;
+    t.setMove(id, 0, 0, 'thunderbolt');
+    t.setMove(id, 0, 1, 'surf');
+    t.setMove(id, 0, 2, 'thunderbolt');
+    t.setMove(id, 0, 4, 'nope');
+    expect(useTeams.getState().teams[0]!.members[0]!.moves).toEqual(['thunderbolt', 'surf']);
+    t.setMove(id, 0, 0, null);
+    expect(useTeams.getState().teams[0]!.members[0]!.moves).toEqual(['surf']);
+  });
+  it('réordonne, retire, supprime l’équipe active', () => {
+    const t = useTeams.getState();
+    const first = t.create('A', [{ id: 1, moves: [] }, { id: 4, moves: [] }]);
+    t.moveMember(first, 0, 1);
+    t.moveMember(first, 1, 1);
+    expect(useTeams.getState().teams[0]!.members.map((m) => m.id)).toEqual([4, 1]);
+    t.removeMember(first, 0);
+    expect(useTeams.getState().teams[0]!.members.map((m) => m.id)).toEqual([1]);
+    const second = t.create('B');
+    t.rename(second, '  ');
+    expect(useTeams.getState().teams[1]!.name).toBe('B');
+    t.remove(second);
+    expect(useTeams.getState().activeId).toBe(first);
   });
 });
 

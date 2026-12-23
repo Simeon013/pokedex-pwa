@@ -23,6 +23,18 @@ export const NAV_ITEMS: Array<{ to: string; key: MessageKey; end?: boolean; icon
     icon: <path {...stroke} d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8.2 3.4 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 5.5 3.7 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" />,
   },
   {
+    to: '/team',
+    key: 'nav.team',
+    icon: (
+      <g {...stroke} strokeWidth={1.8}>
+        <circle cx="12" cy="6.6" r="4.4" />
+        <circle cx="6.4" cy="16.6" r="4.4" />
+        <circle cx="17.6" cy="16.6" r="4.4" />
+        <path d="M7.6 6.6h2.8m3.2 0h2.8M2 16.6h2.8m3.2 0H10.8M13.2 16.6H16m3.2 0H22" />
+      </g>
+    ),
+  },
+  {
     to: '/compare',
     key: 'nav.compare',
     icon: (
@@ -74,7 +86,7 @@ export function BottomNav() {
   const t = useT();
   return (
     <nav aria-label={t('nav.main')} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
+      <ul className="mx-auto grid max-w-lg grid-cols-6">
         {NAV_ITEMS.map((item) => (
           <li key={item.to}>
             <NavLink

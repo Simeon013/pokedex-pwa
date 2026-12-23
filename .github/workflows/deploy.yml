@@ -38,7 +38,7 @@ jobs:
       # servies par 404.html (une copie par Pokémon pèserait ~115 Mo).
       - run: |
           cp dist/index.html dist/404.html
-          for page in pokedex collection compare settings; do cp dist/index.html "dist/$page.html"; done
+          for page in pokedex collection team compare settings; do cp dist/index.html "dist/$page.html"; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

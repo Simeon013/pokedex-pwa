@@ -8,6 +8,7 @@ const PAGES: Array<[string, string, string]> = [
   ['fiche', '/pokemon/6', 'Pokémon Flamme'],
   ['collection', '/collection', 'Progression par région'],
   ['comparateur', '/compare?ids=6,9,3', 'Statistiques de base'],
+  ['équipes', '/team', 'Votre équipe est vide.'],
   ['réglages', '/settings', 'Données et hors ligne'],
 ];
 

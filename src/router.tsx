@@ -17,6 +17,7 @@ export const router = createBrowserRouter(
         { path: 'pokedex', lazy: page(() => import('./pages/ListPage')) },
         { path: 'pokemon/:id', lazy: page(() => import('./pages/DetailPage')) },
         { path: 'collection', lazy: page(() => import('./pages/CollectionPage')) },
+        { path: 'team', lazy: page(() => import('./pages/TeamPage')) },
         { path: 'compare', lazy: page(() => import('./pages/ComparePage')) },
         { path: 'settings', lazy: page(() => import('./pages/SettingsPage')) },
         { path: 'present/:id', lazy: page(() => import('./pages/PresentPage')) },

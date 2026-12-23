@@ -1,8 +1,9 @@
-/** Boutons « Ma collection » de la fiche : vu, capturé, shiny obtenu ; et lien vers le comparateur. */
+/** Boutons « Ma collection » de la fiche : vu, capturé, shiny obtenu ; liens vers le comparateur et l'équipe. */
 import { Link } from 'react-router';
 import { useT } from '@/i18n';
 import { useCollection, type CollectionList } from '@/store/collection';
 import { SparkleIcon } from '../Sparkles';
+import { AddToTeamButton } from '../team/AddToTeamButton';
 
 const MARKS: Array<{ list: Exclude<CollectionList, 'favorites'>; key: 'collection.markSeen' | 'collection.markCaught' | 'collection.markShiny' }> = [
   { list: 'seen', key: 'collection.markSeen' },
@@ -66,6 +67,7 @@ export function CollectionMarks({ id }: { id: number }) {
         </svg>
         {t('compare.compareThis')}
       </Link>
+      <AddToTeamButton id={id} />
     </div>
   );
 }
