@@ -14,7 +14,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const dist = join(import.meta.dirname, '..', 'dist');
-const site = process.env.SITE_URL ? process.env.SITE_URL.replace(/\/?$/, '/') : null;
+const site = process.env.SITE_URL ? new URL(process.env.SITE_URL).href.replace(/\/?$/, '/') : null;
 
 const PAGES = [
   ['pokedex', 'Pokédex'],
