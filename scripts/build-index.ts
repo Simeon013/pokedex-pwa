@@ -16,13 +16,17 @@ import { fileURLToPath } from 'node:url';
 import { EnvHttpProxyAgent, fetch as undiciFetch, setGlobalDispatcher } from 'undici';
 import { buildIndex } from '../src/api/indexBuilder.ts';
 import { localizedNames } from '../src/api/normalize.ts';
+import { generationFromRoman } from '../src/domain/generations.ts';
+import { TYPE_NAMES } from '../src/domain/models.ts';
 import { pokeapi, setFetchImplementation, type LocalizedKind } from '../src/api/pokeapi.ts';
+import { versionGroupName, type MoveInfo, type MovesTable } from '../src/domain/moves.ts';
 import { STATIC_NAME_KINDS } from '../src/domain/staticNames.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const cacheDir = join(root, '.cache', 'pokeapi');
 const outFile = join(root, 'public', 'data', 'index.json');
 const namesFile = join(root, 'public', 'data', 'names.json');
+const movesFile = join(root, 'public', 'data', 'moves.json');
 const force = process.argv.includes('--force');
 
 if (process.env.HTTPS_PROXY || process.env.https_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
@@ -94,8 +98,73 @@ async function buildNames() {
   console.log(`✔ ${Object.keys(table).length} noms traduits → public/data/names.json (${(json.length / 1024).toFixed(0)} Ko)`);
 }
 
+const clean = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+/**
+ * Table de toutes les attaques (~940) : type, catégorie, puissance, précision, PP,
+ * noms et descriptions en français et en anglais. Une fiche n'a ainsi besoin d'aucune
+ * requête par attaque (un Pokémon en apprend souvent plus de cent).
+ */
+async function buildMoves() {
+  const moves: MovesTable['moves'] = {};
+  const { results } = await pokeapi.list('move');
+  for (let i = 0; i < results.length; i += 16) {
+    await Promise.all(
+      results.slice(i, i + 16).map(async ({ name }) => {
+        const m = await pokeapi.move(name);
+        // Attaques « Obscur » de Colosseum/XD : type hors des 18 types, non reprises.
+        if (!(TYPE_NAMES as readonly string[]).includes(m.type.name)) return;
+        const descriptions: MoveInfo['descriptions'] = {};
+        // Entrées de jeu les plus récentes en fin de liste : on garde la dernière par langue.
+        for (const f of m.flavor_text_entries) {
+          if (f.language.name === 'fr' || f.language.name === 'en') descriptions[f.language.name] = clean(f.flavor_text);
+        }
+        for (const e of m.effect_entries) {
+          if (e.language.name === 'fr' || e.language.name === 'en') {
+            descriptions[e.language.name] ??= clean(e.short_effect.replace(/\$effect_chance/g, String(m.effect_chance ?? '')));
+          }
+        }
+        const names = localizedNames(m.names ?? [], m.name);
+        moves[m.name] = {
+          type: m.type.name as MoveInfo['type'],
+          damageClass: m.damage_class.name as MoveInfo['damageClass'],
+          power: m.power,
+          accuracy: m.accuracy,
+          pp: m.pp,
+          priority: m.priority,
+          names: names.fr ? { en: names.en, fr: names.fr } : { en: names.en },
+          descriptions,
+        };
+      }),
+    );
+    process.stdout.write(`\r  ${Math.min(i + 16, results.length)}/${results.length} attaques`);
+  }
+  process.stdout.write('\n');
+
+  const groups = await pokeapi.list('version-group');
+  const versionGroups = await Promise.all(
+    groups.results.map(async ({ name }) => {
+      const v = await pokeapi.versionGroup(name);
+      const versions = await Promise.all(v.versions.map((x) => pokeapi.localized('version', x.name)));
+      const named = versions.map((x) => localizedNames(x.names ?? [], x.name));
+      const names = {
+        en: versionGroupName(named.map((n) => n.en)),
+        fr: versionGroupName(named.map((n) => n.fr ?? n.en)),
+      };
+      return { slug: v.name, order: v.order, generation: generationFromRoman(v.generation.name), names };
+    }),
+  );
+  versionGroups.sort((a, b) => a.order - b.order);
+
+  const sorted = Object.fromEntries(Object.entries(moves).sort(([a], [b]) => a.localeCompare(b)));
+  const json = JSON.stringify({ versionGroups, moves: sorted } satisfies MovesTable);
+  await writeFile(movesFile, json);
+  console.log(`✔ ${Object.keys(sorted).length} attaques, ${versionGroups.length} jeux → public/data/moves.json (${(json.length / 1024).toFixed(0)} Ko)`);
+}
+
 main()
   .then(buildNames)
+  .then(buildMoves)
   .catch((err: unknown) => {
     console.error('\n✖ Échec de la génération de l’index :', err);
     process.exit(1);

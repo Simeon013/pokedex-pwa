@@ -16,10 +16,12 @@ import type {
   EvolutionChain,
   LocalizedResource,
   LocationAreaEncounter,
+  Move,
   NamedAPIResourceList,
   Pokemon,
   PokemonForm,
   PokemonSpecies,
+  VersionGroup,
 } from './types';
 
 export const API_BASE = 'https://pokeapi.co/api/v2';
@@ -217,6 +219,8 @@ export const pokeapi = {
   evolutionChain: (id: Ref, o?: FetchOptions) => fetchJson<EvolutionChain>(`evolution-chain/${id}`, o),
   encounters: (id: Ref, o?: FetchOptions) => fetchJson<LocationAreaEncounter[]>(`pokemon/${id}/encounters`, o),
   ability: (id: Ref, o?: FetchOptions) => fetchJson<Ability>(`ability/${id}`, o),
+  move: (id: Ref, o?: FetchOptions) => fetchJson<Move>(`move/${id}`, o),
+  versionGroup: (id: Ref, o?: FetchOptions) => fetchJson<VersionGroup>(`version-group/${id}`, o),
   /** Ressource exposant des `names` traduits : item, version, egg-group, location-area, location… */
   localized: (kind: LocalizedKind, id: Ref, o?: FetchOptions) => fetchJson<LocalizedResource>(`${kind}/${id}`, o),
   /** Liste complète d'un endpoint (une seule requête, limit élevé ; le miroir renvoie tout). */
@@ -231,6 +235,7 @@ export type LocalizedKind =
   | 'location'
   | 'location-area'
   | 'move'
+  | 'move-learn-method'
   | 'pokemon-habitat'
   | 'pokemon-species'
   | 'encounter-method'

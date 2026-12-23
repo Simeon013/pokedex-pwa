@@ -9,6 +9,7 @@ import { startTransition, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '@/api/pokeapi';
 import { loadEvolution, loadPokemonDetail, prefetchDetails } from '@/api/queries';
+import { Moves } from '@/components/detail/Moves';
 import { Abilities } from '@/components/detail/Abilities';
 import { CollectionMarks } from '@/components/detail/CollectionMarks';
 import { CryPlayer } from '@/components/detail/CryPlayer';
@@ -45,6 +46,7 @@ const SECTIONS: Array<{ id: string; key: MessageKey }> = [
   { id: 'matchups', key: 'detail.matchups' },
   { id: 'abilities', key: 'detail.abilities' },
   { id: 'evolution', key: 'detail.evolution' },
+  { id: 'moves', key: 'moves.title' },
   { id: 'forms', key: 'detail.forms' },
   { id: 'entries', key: 'detail.entries' },
   { id: 'locations', key: 'detail.locations' },
@@ -147,6 +149,11 @@ function DetailSections({ d }: { d: PokemonDetail }) {
         <div className="min-w-0 lg:col-span-2">
           <EvolutionSection chainId={d.evolutionChainId} speciesId={d.speciesId} />
         </div>
+      )}
+      {stage >= 4 && (
+        <Section id="moves" title={t('moves.title')} className="lg:col-span-2">
+          <Moves pokemonId={d.id} types={d.types} />
+        </Section>
       )}
       {stage >= 4 && d.forms.length > 1 && (
         <Section id="forms" title={t('detail.forms')} className="lg:col-span-2" aside={<span className="text-sm text-muted">{d.forms.length}</span>}>

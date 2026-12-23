@@ -29,7 +29,7 @@ npm run dev          # http://localhost:5173
 npm run test         # tests unitaires (Vitest)
 npm run test:e2e     # parcours navigateur (Playwright)
 npm run build        # build de production dans dist/
-npm run build:index  # régénère public/data/index.json depuis PokeAPI
+npm run build:index  # régénère public/data/ (index, noms traduits, attaques) depuis PokeAPI
 ```
 
 ## Pages
@@ -38,7 +38,7 @@ npm run build:index  # régénère public/data/index.json depuis PokeAPI
 | --- | --- |
 | `/` | Accueil : Pokémon du jour (le même pour tous ce jour-là), raccourcis, aperçu de la collection. |
 | `/pokedex` | Liste virtualisée, recherche, filtres, tri. |
-| `/pokemon/:id` | Fiche complète ; boutons Vu / Capturé / Shiny obtenu, favori, lien « Comparer ». |
+| `/pokemon/:id` | Fiche complète, dont les **attaques** apprises par jeu (niveau, CT, œuf, maître, autres : type, catégorie, puissance, précision, PP, description), tableau triable ; boutons Vu / Capturé / Shiny obtenu, favori, lien « Comparer ». |
 | `/collection` | Anneaux de complétion, progression par région, listes, export / import JSON. |
 | `/compare?ids=6,9` | Jusqu'à 4 Pokémon : radar des stats, tableau (meilleures valeurs), faiblesses. URL partageable. |
 | `/settings` | Thème, langue, animations, son, cache hors ligne, installation. |
@@ -49,7 +49,7 @@ Chaque page est un fichier JavaScript séparé, chargé à la navigation.
 ## Hors ligne (PWA)
 
 - Manifeste (nom, icônes dont une « maskable », raccourcis) et service worker générés par vite-plugin-pwa.
-- **Précache** : l'application et l'index des 1 351 Pokémon sont disponibles hors ligne dès la première visite.
+- **Précache** : l'application, l'index des 1 351 Pokémon et la table des 920 attaques sont disponibles hors ligne dès la première visite.
 - **Cache à l'usage** : artworks, sprites et cris en *cache first* (90 jours) ; données JSON en
   *stale-while-revalidate*. Les fiches normalisées sont aussi gardées dans IndexedDB (Dexie).
 - Nouvelle version : un bandeau propose « Mettre à jour » (jamais de rechargement imposé).
@@ -106,6 +106,9 @@ Accessibilité 100, bonnes pratiques 100, SEO 100 sur toutes les pages (mobile e
   (~12 Ko au lieu de ~145 Ko), PNG d'origine en repli automatique ; l'image principale
   de chaque page est préchargée dès le HTML.
 - Code découpé par page, moteur d'animation chargé après le premier affichage, Three.js absent.
+- Attaques : table des 920 attaques embarquée (`public/data/moves.json`, 78 Ko compressé),
+  chargée seulement à l'approche de la section ; la liste des attaques d'un Pokémon vient de la
+  réponse `/pokemon/{id}` déjà en cache. Aucune requête par attaque (souvent plus de 100 par Pokémon).
 - Noms traduits des jeux, groupes d'œufs, habitats… embarqués (`public/data/names.json`) :
   une fiche fait ~15 requêtes au lieu de ~60 à la première visite, aucune ensuite.
 - Gros rendus en transition React (pas de longue tâche bloquante), places réservées (CLS < 0,01).
@@ -164,6 +167,10 @@ servir `index.html` pour toutes les routes (application monopage).
 - **GitHub Pages** : les fiches (`/pokemon/25`…) y sont servies par `404.html`, donc avec un code
   HTTP 404 (la page s'affiche normalement, mais Lighthouse refuse de la mesurer et les moteurs de
   recherche l'ignorent). Vercel et Netlify, configurés ici, répondent 200 partout.
+- **Attaques** : puissance, précision et PP sont les valeurs actuelles, même pour un jeu ancien
+  (PokeAPI ne donne les anciennes valeurs que partiellement). Les numéros de CT ne sont pas
+  affichés. Les attaques « Obscur » de Colosseum / XD ne sont pas reprises. Pour Pokémon
+  Champions, PokeAPI ne liste que la méthode « Entraînement » (onglet « Autres »).
 - **Plein écran** : indisponible sur iPhone (Safari ne le permet que pour les vidéos) ; la
   présentation y occupe tout de même tout l'écran du navigateur.
 - **Langues** : interface en français et en anglais seulement.

@@ -4,6 +4,7 @@
  */
 import { getOrFetch, type CacheOptions } from '@/db/cache';
 import { buildEvolutionTree } from '@/domain/evolution';
+import { toLearnset, type Learnset, type MovesTable } from '@/domain/moves';
 import type { EncounterGroup, EvolutionNode, IndexEntry, Lang, LocalizedNames, PokedexIndex, PokemonDetail } from '@/domain/models';
 import { buildIndex, INDEX_VERSION, type BuildProgress } from './indexBuilder';
 import { groupEncounters, localizedNames, toPokemonDetail } from './normalize';
@@ -86,6 +87,22 @@ export function loadAbility(id: number): Promise<AbilityInfo> {
     }
     return { id: a.id, slug: a.name, names: localizedNames(a.names, a.name), descriptions };
   });
+}
+
+/** Attaques apprises par jeu (réponse /pokemon/{id} déjà en cache HTTP après la fiche). */
+export function loadLearnset(id: number, opts?: CacheOptions<Learnset>): Promise<Learnset> {
+  return getOrFetch(`learnset:${id}`, async () => toLearnset((await pokeapi.pokemon(id)).moves), opts);
+}
+
+let movesTable: Promise<MovesTable> | null = null;
+/** Table embarquée de toutes les attaques (précachée par le service worker), chargée une fois. */
+export function loadMovesTable(): Promise<MovesTable> {
+  movesTable ??= fetch(`${import.meta.env.BASE_URL}data/moves.json`).then((r) => {
+    if (!r.ok) throw new ApiError('http', 'data/moves.json', r.status);
+    return r.json() as Promise<MovesTable>;
+  });
+  movesTable.catch(() => (movesTable = null));
+  return movesTable;
 }
 
 /** Précharge les fiches voisines (navigation ← →) sans bloquer. */

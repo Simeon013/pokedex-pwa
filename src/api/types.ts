@@ -128,6 +128,41 @@ export interface Pokemon {
   cries?: PokemonCries;
   stats: PokemonStat[];
   types: PokemonType[];
+  moves?: PokemonMove[];
+}
+
+export interface PokemonMove {
+  move: NamedAPIResource;
+  version_group_details: Array<{
+    level_learned_at: number;
+    version_group: NamedAPIResource;
+    move_learn_method: NamedAPIResource;
+  }>;
+}
+
+/* ---------- /move/{id}, /version-group/{id} ---------- */
+
+export interface Move {
+  id: number;
+  name: string;
+  accuracy: number | null;
+  effect_chance: number | null;
+  pp: number | null;
+  priority: number;
+  power: number | null;
+  damage_class: NamedAPIResource;
+  type: NamedAPIResource;
+  names: Name[];
+  effect_entries: VerboseEffect[];
+  flavor_text_entries: AbilityFlavorText[];
+}
+
+export interface VersionGroup {
+  id: number;
+  name: string;
+  order: number;
+  generation: NamedAPIResource;
+  versions: NamedAPIResource[];
 }
 
 /* ---------- /pokemon-species/{id} ---------- */
