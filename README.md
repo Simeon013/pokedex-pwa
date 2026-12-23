@@ -161,6 +161,9 @@ servir `index.html` pour toutes les routes (application monopage).
 - **Données** : PokeAPI peut avoir quelques jours de retard sur les jeux récents ; certains noms
   (lieux, objets) n'existent qu'en anglais et apparaissent tels quels. L'index embarqué se met à
   jour avec `npm run build:index`.
+- **GitHub Pages** : les fiches (`/pokemon/25`…) y sont servies par `404.html`, donc avec un code
+  HTTP 404 (la page s'affiche normalement, mais Lighthouse refuse de la mesurer et les moteurs de
+  recherche l'ignorent). Vercel et Netlify, configurés ici, répondent 200 partout.
 - **Plein écran** : indisponible sur iPhone (Safari ne le permet que pour les vidéos) ; la
   présentation y occupe tout de même tout l'écran du navigateur.
 - **Langues** : interface en français et en anglais seulement.

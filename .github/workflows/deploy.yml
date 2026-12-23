@@ -33,7 +33,12 @@ jobs:
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
       # GitHub Pages n'a pas de réécriture SPA : 404.html sert l'application pour toutes les routes.
-      - run: cp dist/index.html dist/404.html
+      # Les pages fixes ont leur propre copie (servie pour /pokedex sans redirection) : réponse 200
+      # au lieu de 404, pour les moteurs de recherche et Lighthouse. Les fiches /pokemon/:id restent
+      # servies par 404.html (une copie par Pokémon pèserait ~115 Mo).
+      - run: |
+          cp dist/index.html dist/404.html
+          for page in pokedex collection compare settings; do cp dist/index.html "dist/$page.html"; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
