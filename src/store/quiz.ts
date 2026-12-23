@@ -13,12 +13,16 @@ export interface QuizState {
   cry: boolean;
   /** Meilleur score par « mode-longueur ». */
   best: Record<string, number>;
+  /** Défis du jour joués : date locale (AAAA-MM-JJ) → score et cases (voir resultMarks). */
+  daily: Record<string, { score: number; marks: string }>;
   setMode: (mode: QuizMode) => void;
   setLength: (length: QuizLength) => void;
   toggleGeneration: (g: number) => void;
   setCry: (cry: boolean) => void;
   /** Enregistre un score ; vrai si c'est un nouveau record. */
   record: (key: string, score: number) => boolean;
+  /** Enregistre le défi d'un jour (le premier essai seulement compte). */
+  saveDaily: (day: string, score: number, marks: string) => void;
 }
 
 export const bestKey = (mode: QuizMode, length: QuizLength) => `${mode}-${length}`;
@@ -31,6 +35,7 @@ export const useQuiz = create<QuizState>()(
       generations: [],
       cry: true,
       best: {},
+      daily: {},
       setMode: (mode) => set({ mode }),
       setLength: (length) => set({ length }),
       toggleGeneration: (g) =>
@@ -41,7 +46,14 @@ export const useQuiz = create<QuizState>()(
         set((s) => ({ best: { ...s.best, [key]: score } }));
         return true;
       },
+      saveDaily: (day, score, marks) =>
+        set((s) => {
+          if (s.daily[day]) return s;
+          // 120 derniers jours gardés.
+          const kept = Object.entries(s.daily).sort(([a], [b]) => b.localeCompare(a)).slice(0, 119);
+          return { daily: { ...Object.fromEntries(kept), [day]: { score, marks } } };
+        }),
     }),
-    { name: 'quiz', storage: persistentStorage, version: 1 },
+    { name: 'quiz', storage: persistentStorage, version: 1, merge: (persisted, current) => ({ ...current, ...(persisted as Partial<QuizState>), daily: (persisted as Partial<QuizState>)?.daily ?? {} }) },
   ),
 );

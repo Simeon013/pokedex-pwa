@@ -41,7 +41,7 @@ npm run build:index  # régénère public/data/ (index, noms traduits, attaques)
 | `/pokemon/:id` | Fiche complète, dont l'**arbre d'évolution** (conditions avec icônes et image des objets, branches, choix des formes régionales : Raichu d'Alola, Typhlosion de Hisui… ; au clic, l'image vole jusqu'à la fiche suivante) et les **attaques** apprises par jeu (niveau, CT, œuf, maître, autres : type, catégorie, puissance, précision, PP, description), tableau triable ; boutons Vu / Capturé / Shiny obtenu, favori, lien « Comparer ». |
 | `/collection` | Anneaux de complétion, progression par région, listes, export / import JSON. |
 | `/team` | **Équipes** : 6 Pokémon avec talent, objet tenu et 4 attaques chacun (parmi celles qu'il peut apprendre), plusieurs équipes enregistrées, ordre modifiable. Analyse : faiblesses communes, tableau défensif type × membre, couverture offensive d'après les attaques choisies. Talents et objets qui changent les dégâts pris en compte (Lévitation, Absorb Eau, Filtre, Garde Mystik, Ballon, baies anti-type…, marqués d'un point orange). Partage par lien (`/team?t=25:thunderbolt.surf:static:light-ball,6&n=Kanto`) avec import. Bouton « Ajouter à l'équipe » sur chaque fiche. |
-| `/quiz` | **Quiz « Quel est ce Pokémon ? »** : silhouette à deviner, 4 propositions (touches 1 à 4) ou nom à taper (français ou anglais, accents et une faute tolérés). 10 ou 20 questions, générations au choix, indice (types et première lettre) à 1 point au lieu de 2, cri à la révélation, record par mode. |
+| `/quiz` | **Quiz « Quel est ce Pokémon ? »** : silhouette à deviner, 4 propositions (touches 1 à 4) ou nom à taper (français ou anglais, accents et une faute tolérés). 10 ou 20 questions, générations au choix, indice (types et première lettre) à 1 point au lieu de 2, cri à la révélation, record par mode. **Défi du jour** : 10 Pokémon tirés de la date, les mêmes pour tout le monde, un seul essai compté, série de jours, résultat à partager (cases 🟩🟨🟥). |
 | `/compare?ids=6,9` | Jusqu'à 4 Pokémon : radar des stats, tableau (meilleures valeurs), faiblesses. URL partageable. |
 | `/settings` | Thème, langue, animations, son, cache hors ligne, installation. |
 | `/present/:id` | Mode présentation plein écran : un Pokémon à la fois, lecture automatique (8 s). |
@@ -175,6 +175,10 @@ servir `index.html` pour toutes les routes (application monopage).
   que sur GitHub Pages (pages statiques générées) et seulement en français. Sur Vercel et Netlify,
   toutes les adresses servent `index.html` (aperçu générique). Le mode présentation
   (`/present/25`) a aussi ses pages (~6 Ko, sans instantané).
+- **Défi du jour** : « le même pour tout le monde » suppose la même date locale ; deux personnes de
+  fuseaux différents peuvent avoir des défis différents au même instant. Le résultat est gardé sur
+  l'appareil seulement : rien n'empêche de rejouer sur un autre appareil ou après avoir effacé les
+  données. Pas de classement partagé (pas de serveur).
 - **Formes régionales dans les évolutions** : le choix « Alola / Galar / Hisui / Paldea » remplace
   chaque Pokémon de la chaîne par sa forme de la région quand elle existe ; les conditions restent
   celles de PokeAPI, données pour les formes habituelles (souvent identiques, parfois liées au jeu).

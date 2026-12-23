@@ -10,7 +10,8 @@ import { Chip } from '@/components/ui/Chip';
 import { displayName } from '@/domain/filters';
 import { GENERATIONS } from '@/domain/generations';
 import type { IndexEntry } from '@/domain/models';
-import { buildQuestions, isCorrectAnswer, nameHint, POINTS, QUIZ_LENGTHS, quizPool, type QuizQuestion } from '@/domain/quiz';
+import { dayKey } from '@/domain/daily';
+import { buildQuestions, type QuizMode, DAILY_LENGTH, dailyQuestions, dailyShareText, dailyStreak, isCorrectAnswer, msUntilTomorrow, nameHint, POINTS, QUIZ_LENGTHS, quizPool, resultMarks, type QuizQuestion } from '@/domain/quiz';
 import { useHotkey } from '@/hooks/useHotkey';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { formatDexNumber, useLang, useT } from '@/i18n';
@@ -28,7 +29,7 @@ interface Result {
   points: number;
 }
 
-type Phase = { kind: 'setup' } | { kind: 'playing'; questions: QuizQuestion[] } | { kind: 'done'; results: Result[]; record: boolean };
+type Phase = { kind: 'setup' } | { kind: 'playing'; questions: QuizQuestion[]; daily?: string } | { kind: 'done'; results: Result[]; record: boolean; daily?: string };
 
 function playCry(id: number) {
   try {
@@ -38,6 +39,100 @@ function playCry(id: number) {
   } catch {
     // Pas de son disponible : sans importance.
   }
+}
+
+/* ---------- Défi du jour ---------- */
+
+const MARK_CLASS: Record<string, string> = { g: 'bg-emerald-500', y: 'bg-amber-400', r: 'bg-red-500' };
+
+/** Cases de couleur d'un résultat (une par question). */
+function Marks({ marks }: { marks: string }) {
+  const t = useT();
+  return (
+    <span className="flex gap-1" role="img" aria-label={t('quiz.daily.marksLabel', { right: [...marks].filter((m) => m !== 'r').length, total: marks.length })}>
+      {[...marks].map((m, i) => (
+        <span key={i} className={`size-4 rounded ${MARK_CLASS[m] ?? 'bg-surface-2'}`} />
+      ))}
+    </span>
+  );
+}
+
+function useCountdown(): string {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  const minutes = Math.ceil(msUntilTomorrow(now) / 60_000);
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** Partage du résultat : feuille de partage du système, sinon presse-papiers. */
+function ShareButton({ day, score, marks }: { day: string; score: number; marks: string }) {
+  const t = useT();
+  const lang = useLang();
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const date = new Date(`${day}T12:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'long' });
+    const text = dailyShareText({
+      title: t('quiz.daily.shareTitle', { date }),
+      score,
+      max: DAILY_LENGTH * POINTS.clean,
+      marks,
+      url: new URL(`${import.meta.env.BASE_URL}quiz`, location.origin).href,
+      pointsLabel: t('quiz.daily.points'),
+    });
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        await navigator.share({ text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Partage annulé ou presse-papiers refusé : rien à faire.
+    }
+  };
+  return (
+    <>
+      <button type="button" onClick={() => void share()} className="rounded-2xl bg-accent px-5 py-2.5 font-bold text-accent-fg">
+        {t('quiz.daily.share')}
+      </button>
+      <span role="status" className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+        {copied ? t('quiz.daily.copied') : ''}
+      </span>
+    </>
+  );
+}
+
+function DailyCard({ onPlay, disabled }: { onPlay: () => void; disabled: boolean }) {
+  const t = useT();
+  const daily = useQuiz((s) => s.daily);
+  const today = dayKey(new Date());
+  const played = daily[today];
+  const streak = dailyStreak(new Set(Object.keys(daily)), new Date());
+  const countdown = useCountdown();
+  return (
+    <section aria-labelledby="quiz-daily" className="glass mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-3xl border-2 border-accent/40 p-5 sm:p-6">
+      <div className="min-w-0 flex-1 basis-64">
+        <h2 id="quiz-daily" className="text-xl font-black">{t('quiz.daily.title')}</h2>
+        <p className="mt-0.5 text-sm text-muted">{played ? t('quiz.daily.next', { time: countdown }) : t('quiz.daily.subtitle', { count: DAILY_LENGTH })}</p>
+        {streak > 0 && <p className="mt-1 text-sm font-semibold">{streak === 1 ? t('quiz.daily.streakOne') : t('quiz.daily.streak', { count: streak })}</p>}
+      </div>
+      {played ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-lg font-black tabular-nums">{t('quiz.final', { score: played.score, max: DAILY_LENGTH * POINTS.clean })}</span>
+          <Marks marks={played.marks} />
+          <ShareButton day={today} score={played.score} marks={played.marks} />
+        </div>
+      ) : (
+        <button type="button" onClick={onPlay} disabled={disabled} className="rounded-2xl bg-accent px-6 py-3 font-bold text-accent-fg shadow-lg transition-transform hover:-translate-y-0.5 disabled:opacity-50">
+          {t('quiz.daily.play')}
+        </button>
+      )}
+    </section>
+  );
 }
 
 /* ---------- Réglages ---------- */
@@ -101,11 +196,12 @@ function Setup({ poolSize, onStart }: { poolSize: number; onStart: () => void })
 
 /* ---------- Partie ---------- */
 
-function Game({ questions, byId, onDone }: { questions: QuizQuestion[]; byId: Map<number, IndexEntry>; onDone: (results: Result[]) => void }) {
+function Game({ questions, byId, onDone, fixedMode }: { questions: QuizQuestion[]; byId: Map<number, IndexEntry>; onDone: (results: Result[]) => void; fixedMode?: QuizMode }) {
   const t = useT();
   const lang = useLang();
   const reduced = useReducedMotion();
-  const mode = useQuiz((s) => s.mode);
+  const storedMode = useQuiz((s) => s.mode);
+  const mode = fixedMode ?? storedMode;
   const cry = useQuiz((s) => s.cry);
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<Result[]>([]);
@@ -293,7 +389,7 @@ function Game({ questions, byId, onDone }: { questions: QuizQuestion[]; byId: Ma
 
 /* ---------- Résultats ---------- */
 
-function Done({ results, record, byId, onReplay, onSetup }: { results: Result[]; record: boolean; byId: Map<number, IndexEntry>; onReplay: () => void; onSetup: () => void }) {
+function Done({ results, record, byId, onReplay, onSetup, daily }: { results: Result[]; record: boolean; byId: Map<number, IndexEntry>; onReplay: () => void; onSetup: () => void; daily?: string }) {
   const t = useT();
   const lang = useLang();
   const score = results.reduce((s, r) => s + r.points, 0);
@@ -303,6 +399,7 @@ function Done({ results, record, byId, onReplay, onSetup }: { results: Result[];
   useEffect(() => ref.current?.focus(), []);
   return (
     <section aria-labelledby="quiz-done" className="glass mt-6 rounded-3xl p-5 sm:p-6">
+      {daily && <p className="text-sm font-bold tracking-wide text-accent uppercase">{t('quiz.daily.title')}</p>}
       <h2 id="quiz-done" ref={ref} tabIndex={-1} className="text-2xl font-black outline-none">
         {t('quiz.final', { score, max })}
       </h2>
@@ -310,6 +407,15 @@ function Done({ results, record, byId, onReplay, onSetup }: { results: Result[];
         {t('quiz.finalDetail', { correct, total: results.length, hints: results.filter((r) => r.hinted).length })}
         {record && <strong className="ml-2 text-amber-700 dark:text-amber-300">{t('quiz.newRecord')}</strong>}
       </p>
+      {daily ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Marks marks={resultMarks(results)} />
+          <ShareButton day={daily} score={score} marks={resultMarks(results)} />
+          <button type="button" onClick={onSetup} className="rounded-2xl border border-line px-5 py-2.5 font-bold hover:bg-surface-2">
+            {t('quiz.daily.free')}
+          </button>
+        </div>
+      ) : (
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={onReplay} className="rounded-2xl bg-accent px-5 py-2.5 font-bold text-accent-fg">
           {t('quiz.replay')}
@@ -318,6 +424,7 @@ function Done({ results, record, byId, onReplay, onSetup }: { results: Result[];
           {t('quiz.changeSettings')}
         </button>
       </div>
+      )}
       <ul className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {results.map((r, i) => {
           const e = byId.get(r.answer);
@@ -354,18 +461,34 @@ export default function QuizPage() {
     const { length } = useQuiz.getState();
     setPhase({ kind: 'playing', questions: buildQuestions(pool, length, Math.random) });
   };
+  const startDaily = () => {
+    const now = new Date();
+    setPhase({ kind: 'playing', questions: dailyQuestions(entries, now), daily: dayKey(now) });
+  };
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-6">
       <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{t('quiz.title')}</h1>
       <p className="mt-1 text-muted">{t('quiz.subtitle')}</p>
-      {phase.kind === 'setup' && <Setup poolSize={pool.length} onStart={start} />}
+      {phase.kind === 'setup' && (
+        <>
+          <DailyCard onPlay={startDaily} disabled={entries.length < 4} />
+          <Setup poolSize={pool.length} onStart={start} />
+        </>
+      )}
       {phase.kind === 'playing' && (
         <Game
-          key={phase.questions.map((q) => q.answer).join(',')}
+          key={(phase.daily ?? '') + phase.questions.map((q) => q.answer).join(',')}
           questions={phase.questions}
           byId={byId}
+          fixedMode={phase.daily ? 'choices' : undefined}
           onDone={(results) => {
+            if (phase.daily) {
+              // Le défi est le même pour tous : seul le premier essai du jour compte.
+              useQuiz.getState().saveDaily(phase.daily, results.reduce((s, r) => s + r.points, 0), resultMarks(results));
+              setPhase({ kind: 'done', results, record: false, daily: phase.daily });
+              return;
+            }
             const { mode, length, record } = useQuiz.getState();
             // Record seulement pour une partie complète de la longueur choisie.
             const isRecord = results.length === length && record(bestKey(mode, length), results.reduce((s, r) => s + r.points, 0));
@@ -373,7 +496,7 @@ export default function QuizPage() {
           }}
         />
       )}
-      {phase.kind === 'done' && <Done results={phase.results} record={phase.record} byId={byId} onReplay={start} onSetup={() => setPhase({ kind: 'setup' })} />}
+      {phase.kind === 'done' && <Done results={phase.results} record={phase.record} daily={phase.daily} byId={byId} onReplay={start} onSetup={() => setPhase({ kind: 'setup' })} />}
     </div>
   );
 }

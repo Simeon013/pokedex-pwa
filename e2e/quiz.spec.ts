@@ -81,4 +81,53 @@ test.describe('Quiz', () => {
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     });
   }
+
+  test('défi du jour : mêmes Pokémon pour tous, un seul essai, résultat partageable', async ({ page, browser, browserName }, info) => {
+    await page.goto('/quiz');
+    await page.getByRole('button', { name: 'Jouer le défi' }).click();
+    const first = await mysteryId(page);
+    // Un autre visiteur (autre contexte, sans données) a le même premier Pokémon.
+    const other = await browser.newPage();
+    await other.goto(page.url());
+    await other.getByRole('button', { name: 'Jouer le défi' }).click();
+    expect(await mysteryId(other)).toBe(first);
+    await other.close();
+
+    for (let i = 1; i <= 10; i++) {
+      await expect(page.getByRole('heading', { level: 2, name: `Question ${i} sur 10` })).toBeVisible();
+      await page.keyboard.press('1');
+      await expect(page.getByRole('status').filter({ hasText: /Bravo|Raté/ })).toBeVisible();
+      await page.keyboard.press('Enter');
+    }
+    await expect(page.getByRole('img', { name: /trouvés sur 10/ })).toBeVisible();
+    if (browserName === 'chromium' && info.project.name === 'desktop') {
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.getByRole('button', { name: 'Partager' }).click();
+      await expect(page.getByText('Résultat copié !')).toBeVisible();
+      const text = await page.evaluate(() => navigator.clipboard.readText());
+      expect(text).toMatch(/^Pokédex – Défi du .+\n\d+\/20 points\n[🟩🟨🟥]{10}\n.+\/quiz$/u);
+    }
+    // Résultat enregistré (IndexedDB, écriture asynchrone), puis rechargement : déjà joué.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            new Promise<string>((resolve) => {
+              const req = indexedDB.open('pokedex');
+              req.onsuccess = () => {
+                const get = req.result.transaction('kv').objectStore('kv').get('quiz');
+                get.onsuccess = () => resolve(String(get.result?.value ?? ''));
+                get.onerror = () => resolve('');
+              };
+              req.onerror = () => resolve('');
+            }),
+        ),
+      )
+      .toMatch(/"daily":\{"\d{4}-\d\d-\d\d"/);
+    await page.reload();
+    await expect(page.getByText(/Déjà joué aujourd’hui/)).toBeVisible();
+    await expect(page.getByText('Série : 1 jour')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Jouer le défi' })).toHaveCount(0);
+    expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+  });
 });

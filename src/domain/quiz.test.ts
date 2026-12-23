@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IndexEntry } from './models';
-import { buildQuestions, CHOICES, editDistance, isCorrectAnswer, nameHint, normalizeName, quizPool, seededRng } from './quiz';
+import { buildQuestions, CHOICES, DAILY_LENGTH, dailyQuestions, dailyShareText, dailyStreak, editDistance, isCorrectAnswer, msUntilTomorrow, nameHint, normalizeName, quizPool, resultMarks, seededRng } from './quiz';
 
 const entry = (id: number, generation: number, en: string, fr: string, isDefault = true) =>
   ({ id, speciesId: id, slug: en.toLowerCase(), names: { en, fr }, types: ['normal'], stats: [1, 1, 1, 1, 1, 1], generation, isDefault }) as unknown as IndexEntry;
@@ -69,5 +69,32 @@ describe('quiz', () => {
     expect(nameHint('Pikachu')).toBe('P _ _ _ _ _ _');
     expect(nameHint('Mr. Mime')).toBe('M _ _   _ _ _ _');
     expect(nameHint('Ho-Oh')).toBe('H _ - _ _');
+  });
+});
+
+describe('défi du jour', () => {
+  const many = Array.from({ length: 40 }, (_, i) => entry(i + 1, 1 + (i % 3), `P${i + 1}`, `Fr${i + 1}`));
+
+  it('identique pour une même date, quel que soit l’ordre de l’index ; différent le lendemain', () => {
+    const day = new Date(2026, 11, 23, 9);
+    const a = dailyQuestions(many, day);
+    expect(a).toHaveLength(DAILY_LENGTH);
+    expect(dailyQuestions([...many].reverse(), new Date(2026, 11, 23, 22))).toEqual(a);
+    expect(dailyQuestions(many, new Date(2026, 11, 24, 9)).map((q) => q.answer)).not.toEqual(a.map((q) => q.answer));
+  });
+
+  it('cases de couleur et texte de partage', () => {
+    const marks = resultMarks([{ correct: true, hinted: false }, { correct: true, hinted: true }, { correct: false, hinted: true }]);
+    expect(marks).toBe('gyr');
+    expect(dailyShareText({ title: 'Défi du 23/12', score: 3, max: 6, marks, url: 'https://x/quiz', pointsLabel: 'points' })).toBe('Défi du 23/12\n3/6 points\n🟩🟨🟥\nhttps://x/quiz');
+  });
+
+  it('série de jours et temps restant', () => {
+    const played = new Set(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-19']);
+    expect(dailyStreak(played, new Date(2026, 11, 23, 12))).toBe(3);
+    // Aujourd'hui pas encore joué : la série d'hier compte encore.
+    expect(dailyStreak(played, new Date(2026, 11, 24, 12))).toBe(3);
+    expect(dailyStreak(played, new Date(2026, 11, 26, 12))).toBe(0);
+    expect(msUntilTomorrow(new Date(2026, 11, 23, 23, 30))).toBe(30 * 60_000);
   });
 });

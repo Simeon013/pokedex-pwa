@@ -2,6 +2,7 @@
  * Quiz « Quel est ce Pokémon ? » : silhouette à deviner, choix multiple ou saisie libre.
  * Fonctions pures, hasard injectable (tests reproductibles).
  */
+import { dayKey, fnv1a } from './daily';
 import type { IndexEntry, Lang } from './models';
 
 export type QuizMode = 'choices' | 'typing';
@@ -105,4 +106,49 @@ export function isCorrectAnswer(input: string, entry: IndexEntry, lang: Lang): b
 /** Indice : première lettre puis tirets (« P _ _ _ _ _ _ »), espaces et tirets conservés. */
 export function nameHint(name: string): string {
   return [...name].map((c, i) => (i === 0 || /[\s-]/.test(c) ? c : '_')).join(' ');
+}
+
+/* ---------- Défi du jour ---------- */
+
+export const DAILY_LENGTH = 10;
+
+/**
+ * Questions du défi du jour : mêmes Pokémon et mêmes propositions pour tout le monde à une
+ * date donnée (graine tirée de la date locale, toutes générations, index trié par numéro).
+ */
+export function dailyQuestions(entries: readonly IndexEntry[], date: Date): QuizQuestion[] {
+  const pool = quizPool(entries, []).sort((a, b) => a.id - b.id);
+  return buildQuestions(pool, DAILY_LENGTH, seededRng(fnv1a(`quiz:${dayKey(date)}`)));
+}
+
+/** Résultat compact : « g » trouvé sans indice, « y » avec indice, « r » raté. */
+export function resultMarks(results: ReadonlyArray<{ correct: boolean; hinted: boolean }>): string {
+  return results.map((r) => (!r.correct ? 'r' : r.hinted ? 'y' : 'g')).join('');
+}
+
+const MARK_EMOJI: Record<string, string> = { g: '🟩', y: '🟨', r: '🟥' };
+
+/** Texte à partager : titre, score, une case de couleur par question, lien. */
+export function dailyShareText(opts: { title: string; score: number; max: number; marks: string; url: string; pointsLabel: string }): string {
+  const grid = [...opts.marks].map((m) => MARK_EMOJI[m] ?? '⬜').join('');
+  return `${opts.title}\n${opts.score}/${opts.max} ${opts.pointsLabel}\n${grid}\n${opts.url}`;
+}
+
+/** Jours consécutifs joués, en remontant depuis aujourd'hui (ou hier si aujourd'hui n'est pas joué). */
+export function dailyStreak(played: ReadonlySet<string>, today: Date): number {
+  const d = new Date(today);
+  if (!played.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (played.has(dayKey(d))) {
+    n++;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+
+/** Millisecondes jusqu'au prochain minuit local. */
+export function msUntilTomorrow(now: Date): number {
+  const next = new Date(now);
+  next.setHours(24, 0, 0, 0);
+  return next.getTime() - now.getTime();
 }
