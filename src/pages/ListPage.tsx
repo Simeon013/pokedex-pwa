@@ -22,12 +22,14 @@ import { selectFilterState, useFilters } from '@/store/filters';
 import { useIndexStore } from '@/store/pokedexIndex';
 import { useSettings } from '@/store/settings';
 import { useShallow } from 'zustand/react/shallow';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 /** Les cartes montées dans cette fenêtre après l'affichage de la liste apparaissent en cascade. */
 const CASCADE_WINDOW_MS = 900;
 
 export default function ListPage() {
   const t = useT();
+  useDocumentTitle(t('nav.pokedex'));
   const lang = useLang();
   const online = useOnline();
   const reduced = useReducedMotion();

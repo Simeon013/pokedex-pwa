@@ -24,6 +24,7 @@ import { formatDexNumber, formatNumber, useLang, useT } from '@/i18n';
 import { useCollectionSets } from '@/store/collection';
 import { useIndexStore } from '@/store/pokedexIndex';
 import { useSettings } from '@/store/settings';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 function Tile({ to, title, text, children, delay }: { to: string; title: string; text: string; children?: ReactNode; delay: number }) {
   const reduced = useReducedMotion();
@@ -45,6 +46,7 @@ function Tile({ to, title, text, children, delay }: { to: string; title: string;
 
 export default function HomePage() {
   const t = useT();
+  useDocumentTitle(null);
   const lang = useLang();
   const navigate = useNavigate();
   const reduced = useReducedMotion();

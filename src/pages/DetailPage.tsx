@@ -4,6 +4,7 @@
  * statistiques, faiblesses, talents, caractéristiques, évolutions, formes,
  * entrées du Pokédex, lieux de rencontre et jeux.
  */
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useIsPresent } from 'framer-motion';
 import { startTransition, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -229,6 +230,8 @@ export default function DetailPage() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [id]);
 
+  const titleName = detail.data ? (detail.data.formNames?.[lang] ?? detail.data.formNames?.en ?? detail.data.names[lang] ?? detail.data.names.en) : entry ? displayName(entry, lang) : null;
+  useDocumentTitle(titleName);
   if (!valid) return <NotFoundPage />;
   if (detail.status === 'error') {
     if (detail.error instanceof ApiError && detail.error.kind === 'not-found') return <NotFoundPage />;

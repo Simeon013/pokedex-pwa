@@ -17,6 +17,7 @@ import { attackTypes, decodeTeam, encodeTeam, TEAM_SIZE, teamCoverage, teamDefen
 import { useLang, useT } from '@/i18n';
 import { useIndexStore } from '@/store/pokedexIndex';
 import { useActiveTeam, useTeams } from '@/store/teams';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 const NO_MEMBERS: TeamMember[] = [];
 
@@ -60,6 +61,7 @@ function SharedBanner({ members, name, onImport, onDismiss }: { members: TeamMem
 
 export default function TeamPage() {
   const t = useT();
+  useDocumentTitle(t('team.title'));
   const lang = useLang();
   const hydrated = useTeamsHydrated();
   const [params, setParams] = useSearchParams();

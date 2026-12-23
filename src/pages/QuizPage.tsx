@@ -16,6 +16,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { formatDexNumber, useLang, useT } from '@/i18n';
 import { useIndexStore } from '@/store/pokedexIndex';
 import { bestKey, useQuiz } from '@/store/quiz';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 const NO_ENTRIES: IndexEntry[] = [];
 const CRY_URL = (id: number) => `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${id}.ogg`;
@@ -342,6 +343,7 @@ function Done({ results, record, byId, onReplay, onSetup }: { results: Result[];
 
 export default function QuizPage() {
   const t = useT();
+  useDocumentTitle(t('quiz.title'));
   const entries = useIndexStore((s) => s.index?.entries ?? NO_ENTRIES);
   const byId = useIndexStore((s) => s.byId);
   const generations = useQuiz((s) => s.generations);

@@ -14,6 +14,7 @@ import { formatNumber, useLang, useT, type MessageKey } from '@/i18n';
 import { exportCollection, useCollection, useCollectionSets, type CollectionList } from '@/store/collection';
 import { useIndexStore } from '@/store/pokedexIndex';
 import { useSettings } from '@/store/settings';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 const KINDS: Array<{ list: CollectionList; key: MessageKey; color: string }> = [
   { list: 'seen', key: 'collection.seen', color: '#22c55e' },
@@ -25,6 +26,7 @@ const KINDS: Array<{ list: CollectionList; key: MessageKey; color: string }> = [
 
 export default function CollectionPage() {
   const t = useT();
+  useDocumentTitle(t('collection.title'));
   const lang = useLang();
   const reduced = useReducedMotion();
   const shiny = useSettings((s) => s.shiny);

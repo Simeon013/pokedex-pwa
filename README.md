@@ -146,7 +146,10 @@ L'application est 100 % statique : n'importe quel hébergeur de fichiers convien
 servir `index.html` pour toutes les routes (application monopage).
 
 - **GitHub Pages** : automatique à chaque push sur `main` (`.github/workflows/deploy.yml`).
-  Le build reçoit `BASE_PATH=/<nom-du-dépôt>/` et `404.html` sert l'application pour les liens directs.
+  Le build reçoit `BASE_PATH=/<nom-du-dépôt>/`, puis `scripts/static-pages.mjs` crée un fichier
+  HTML par page (`pokedex.html`, `team.html`…) et par Pokémon (`pokemon/25.html`, 1 351 fiches,
+  ~27 Ko chacune) : réponse 200, titre, description et image d'aperçu propres (liens partagés,
+  moteurs de recherche), plus `sitemap.xml`. `404.html` sert l'application pour le reste.
 - **Vercel** : importer le dépôt, tout est dans `vercel.json` (build, réécriture des routes vers
   `index.html`, cache long des fichiers versionnés, `sw.js` jamais mis en cache).
 - **Netlify** : importer le dépôt, tout est dans `netlify.toml` (mêmes règles).
@@ -168,9 +171,10 @@ servir `index.html` pour toutes les routes (application monopage).
 - **Données** : PokeAPI peut avoir quelques jours de retard sur les jeux récents ; certains noms
   (lieux, objets) n'existent qu'en anglais et apparaissent tels quels. L'index embarqué se met à
   jour avec `npm run build:index`.
-- **GitHub Pages** : les fiches (`/pokemon/25`…) y sont servies par `404.html`, donc avec un code
-  HTTP 404 (la page s'affiche normalement, mais Lighthouse refuse de la mesurer et les moteurs de
-  recherche l'ignorent). Vercel et Netlify, configurés ici, répondent 200 partout.
+- **Aperçus de liens** : titre, description et image d'une fiche ne sont propres à chaque Pokémon
+  que sur GitHub Pages (pages statiques générées) et seulement en français. Sur Vercel et Netlify,
+  toutes les adresses servent `index.html` (aperçu générique). Le mode présentation
+  (`/present/25`) reste servi par `404.html` sur GitHub Pages.
 - **Attaques** : puissance, précision et PP sont les valeurs actuelles, même pour un jeu ancien
   (PokeAPI ne donne les anciennes valeurs que partiellement). Les numéros de CT ne sont pas
   affichés. Les attaques « Obscur » de Colosseum / XD ne sont pas reprises. Pour Pokémon

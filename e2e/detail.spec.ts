@@ -59,6 +59,16 @@ test.describe('Fiche détaillée', () => {
   test('numéro inexistant : page 404', async ({ page }) => {
     await page.goto('/pokemon/99999');
     await expect(page.getByRole('heading', { name: 'Page introuvable' })).toBeVisible();
+    await expect(page).toHaveTitle('Page introuvable – Pokédex');
+  });
+
+  test('titre de l’onglet propre à chaque page', async ({ page }) => {
+    await page.goto('/pokemon/10034');
+    await expect(page).toHaveTitle('Méga-Dracaufeu X – Pokédex');
+    await page.goto('/team');
+    await expect(page).toHaveTitle('Équipes – Pokédex');
+    await page.goto('/');
+    await expect(page).toHaveTitle('Pokédex');
   });
 
   test('retour à la liste en gardant la recherche, même après plusieurs fiches', async ({ page }) => {

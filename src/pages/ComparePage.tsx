@@ -18,6 +18,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { formatDexNumber, formatNumber, useLang, useT } from '@/i18n';
 import { useIndexStore } from '@/store/pokedexIndex';
 import { useSettings } from '@/store/settings';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 /** Couleurs des séries (distinctes en clair comme en sombre). */
 const SERIES = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
@@ -39,6 +40,7 @@ function TypeList({ items }: { items: Array<{ type: TypeName; multiplier?: numbe
 
 export default function ComparePage() {
   const t = useT();
+  useDocumentTitle(t('compare.title'));
   const lang = useLang();
   const reduced = useReducedMotion();
   const shiny = useSettings((s) => s.shiny);

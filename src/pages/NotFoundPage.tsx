@@ -1,8 +1,10 @@
 import { Link } from 'react-router';
 import { useT } from '@/i18n';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 export default function NotFoundPage() {
   const t = useT();
+  useDocumentTitle(t('app.notFound'));
   return (
     <div className="mx-auto my-16 max-w-md px-4 text-center">
       <p className="text-6xl font-black text-muted" aria-hidden>

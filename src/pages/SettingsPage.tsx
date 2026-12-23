@@ -9,6 +9,7 @@ import { LANGS, type Lang } from '@/domain/models';
 import { LANG_LABELS, useLang, useT } from '@/i18n';
 import { useInstall } from '@/pwa/install';
 import { useSettings, type MotionPref, type ThemePref } from '@/store/settings';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -57,6 +58,7 @@ const formatBytes = (n: number, lang: Lang) => {
 
 export default function SettingsPage() {
   const t = useT();
+  useDocumentTitle(t('settings.title'));
   const lang = useLang();
   const s = useSettings();
   const install = useInstall();
