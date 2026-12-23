@@ -174,7 +174,7 @@ servir `index.html` pour toutes les routes (application monopage).
 - **Aperçus de liens** : titre, description et image d'une fiche ne sont propres à chaque Pokémon
   que sur GitHub Pages (pages statiques générées) et seulement en français. Sur Vercel et Netlify,
   toutes les adresses servent `index.html` (aperçu générique). Le mode présentation
-  (`/present/25`) reste servi par `404.html` sur GitHub Pages.
+  (`/present/25`) a aussi ses pages (~6 Ko, sans instantané).
 - **Attaques** : puissance, précision et PP sont les valeurs actuelles, même pour un jeu ancien
   (PokeAPI ne donne les anciennes valeurs que partiellement). Les numéros de CT ne sont pas
   affichés. Les attaques « Obscur » de Colosseum / XD ne sont pas reprises. Pour Pokémon
