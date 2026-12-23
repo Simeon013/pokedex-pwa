@@ -2,6 +2,7 @@
  * Accès aux données pour l'interface : combine le client PokeAPI, la normalisation
  * et le cache persistant. C'est la seule API de données que les composants utilisent.
  */
+import type { AbilitiesItemsTable } from '@/domain/abilitiesItems';
 import { getOrFetch, type CacheOptions } from '@/db/cache';
 import { buildEvolutionTree } from '@/domain/evolution';
 import { toLearnset, type Learnset, type MovesTable } from '@/domain/moves';
@@ -92,6 +93,22 @@ export function loadAbility(id: number): Promise<AbilityInfo> {
 /** Attaques apprises par jeu (réponse /pokemon/{id} déjà en cache HTTP après la fiche). */
 export function loadLearnset(id: number, opts?: CacheOptions<Learnset>): Promise<Learnset> {
   return getOrFetch(`learnset:${id}`, async () => toLearnset((await pokeapi.pokemon(id)).moves), opts);
+}
+
+/** Talents possibles d'un Pokémon (réponse /pokemon/{id}, déjà en cache HTTP après la fiche). */
+export function loadPokemonAbilities(id: number, opts?: CacheOptions<Array<{ slug: string; hidden: boolean }>>) {
+  return getOrFetch(`abilities:${id}`, async () => (await pokeapi.pokemon(id)).abilities.map((a) => ({ slug: a.ability.name, hidden: a.is_hidden })), opts);
+}
+
+let abilitiesItems: Promise<AbilitiesItemsTable> | null = null;
+/** Table embarquée des talents et objets tenus, chargée une fois. */
+export function loadAbilitiesItems(): Promise<AbilitiesItemsTable> {
+  abilitiesItems ??= fetch(`${import.meta.env.BASE_URL}data/abilities-items.json`).then((r) => {
+    if (!r.ok) throw new ApiError('http', 'data/abilities-items.json', r.status);
+    return r.json() as Promise<AbilitiesItemsTable>;
+  });
+  abilitiesItems.catch(() => (abilitiesItems = null));
+  return abilitiesItems;
 }
 
 let movesTable: Promise<MovesTable> | null = null;

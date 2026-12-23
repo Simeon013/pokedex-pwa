@@ -40,7 +40,7 @@ npm run build:index  # régénère public/data/ (index, noms traduits, attaques)
 | `/pokedex` | Liste virtualisée, recherche, filtres, tri. |
 | `/pokemon/:id` | Fiche complète, dont les **attaques** apprises par jeu (niveau, CT, œuf, maître, autres : type, catégorie, puissance, précision, PP, description), tableau triable ; boutons Vu / Capturé / Shiny obtenu, favori, lien « Comparer ». |
 | `/collection` | Anneaux de complétion, progression par région, listes, export / import JSON. |
-| `/team` | **Équipes** : 6 Pokémon et 4 attaques chacun (parmi celles qu'il peut apprendre), plusieurs équipes enregistrées, ordre modifiable. Analyse : faiblesses communes, tableau défensif type × membre, couverture offensive d'après les attaques choisies. Partage par lien (`/team?t=25:thunderbolt.surf,6&n=Kanto`) avec import. Bouton « Ajouter à l'équipe » sur chaque fiche. |
+| `/team` | **Équipes** : 6 Pokémon avec talent, objet tenu et 4 attaques chacun (parmi celles qu'il peut apprendre), plusieurs équipes enregistrées, ordre modifiable. Analyse : faiblesses communes, tableau défensif type × membre, couverture offensive d'après les attaques choisies. Talents et objets qui changent les dégâts pris en compte (Lévitation, Absorb Eau, Filtre, Garde Mystik, Ballon, baies anti-type…, marqués d'un point orange). Partage par lien (`/team?t=25:thunderbolt.surf:static:light-ball,6&n=Kanto`) avec import. Bouton « Ajouter à l'équipe » sur chaque fiche. |
 | `/quiz` | **Quiz « Quel est ce Pokémon ? »** : silhouette à deviner, 4 propositions (touches 1 à 4) ou nom à taper (français ou anglais, accents et une faute tolérés). 10 ou 20 questions, générations au choix, indice (types et première lettre) à 1 point au lieu de 2, cri à la révélation, record par mode. |
 | `/compare?ids=6,9` | Jusqu'à 4 Pokémon : radar des stats, tableau (meilleures valeurs), faiblesses. URL partageable. |
 | `/settings` | Thème, langue, animations, son, cache hors ligne, installation. |
@@ -111,6 +111,8 @@ Accessibilité 100, bonnes pratiques 100, SEO 100 sur toutes les pages (mobile e
 - Attaques : table des 920 attaques embarquée (`public/data/moves.json`, 78 Ko compressé),
   chargée seulement à l'approche de la section ; la liste des attaques d'un Pokémon vient de la
   réponse `/pokemon/{id}` déjà en cache. Aucune requête par attaque (souvent plus de 100 par Pokémon).
+- Talents (315) et objets tenus (186) embarqués (`public/data/abilities-items.json`, 34 Ko
+  compressé), chargés seulement sur la page Équipes.
 - Noms traduits des jeux, groupes d'œufs, habitats… embarqués (`public/data/names.json`) :
   une fiche fait ~15 requêtes au lieu de ~60 à la première visite, aucune ensuite.
 - Gros rendus en transition React (pas de longue tâche bloquante), places réservées (CLS < 0,01).
@@ -173,8 +175,12 @@ servir `index.html` pour toutes les routes (application monopage).
   (PokeAPI ne donne les anciennes valeurs que partiellement). Les numéros de CT ne sont pas
   affichés. Les attaques « Obscur » de Colosseum / XD ne sont pas reprises. Pour Pokémon
   Champions, PokeAPI ne liste que la méthode « Entraînement » (onglet « Autres »).
-- **Équipes** : l'analyse porte sur les types (faiblesses, couverture) ; talents, objets, natures
-  et statistiques effectives ne sont pas pris en compte. Les attaques proposées sont celles que le
+- **Équipes** : l'analyse porte sur les types. Seuls les talents et objets qui changent
+  l'efficacité d'un type sont pris en compte (immunités, résistances, Filtre, Peau Féérique,
+  Querelleur, Lentiteintée, Ballon, baies anti-type…) ; les baies sont comptées comme si elles
+  n'étaient pas encore consommées. Les boosts de puissance (Bandeau Choix, Charbon…), natures,
+  statistiques et talents liés à la météo ou au terrain ne le sont pas. Méga-Gemmes et Cristaux Z
+  ne sont pas proposés (les Méga-Évolutions sont des Pokémon à part dans l'application). Les attaques proposées sont celles que le
   Pokémon apprend dans au moins un jeu.
 - **Plein écran** : indisponible sur iPhone (Safari ne le permet que pour les vidéos) ; la
   présentation y occupe tout de même tout l'écran du navigateur.

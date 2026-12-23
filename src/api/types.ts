@@ -282,9 +282,26 @@ export interface LocationAreaEncounter {
 export interface Ability {
   id: number;
   name: string;
+  is_main_series?: boolean;
   names: Name[];
   effect_entries: VerboseEffect[];
   flavor_text_entries: AbilityFlavorText[];
+}
+
+export interface Item {
+  id: number;
+  name: string;
+  names: Name[];
+  category: NamedAPIResource;
+  effect_entries: VerboseEffect[];
+  flavor_text_entries: Array<{ text: string; language: NamedAPIResource; version_group: NamedAPIResource }>;
+  sprites: { default: string | null };
+}
+
+export interface ItemCategory {
+  id: number;
+  name: string;
+  items: NamedAPIResource[];
 }
 
 /** Ressource minimale qui expose des noms traduits (item, version, egg-group, location-area…). */

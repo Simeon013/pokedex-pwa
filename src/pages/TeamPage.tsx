@@ -5,7 +5,8 @@
  */
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { loadMovesTable } from '@/api/queries';
+import { loadAbilitiesItems, loadMovesTable } from '@/api/queries';
+import type { AbilitiesItemsTable } from '@/domain/abilitiesItems';
 import { PokemonImage } from '@/components/PokemonImage';
 import { PokemonPicker } from '@/components/PokemonPicker';
 import { MemberCard } from '@/components/team/MemberCard';
@@ -72,8 +73,10 @@ export default function TeamPage() {
   const selectId = useId();
   const nameId = useId();
 
+  const [extras, setExtras] = useState<AbilitiesItemsTable | null>(null);
   useEffect(() => {
     loadMovesTable().then(setTable, () => undefined);
+    loadAbilitiesItems().then(setExtras, () => undefined);
   }, []);
 
   const shared = useMemo(() => decodeTeam(params.get('t')), [params]);
@@ -86,9 +89,9 @@ export default function TeamPage() {
     return e ? displayName(e, lang) : `#${m.id}`;
   });
   const memberTypes = members.map((m) => byId.get(m.id)?.types ?? []);
-  const defense = useMemo(() => teamDefense(memberTypes), [members, byId]);
+  const defense = useMemo(() => teamDefense(members.map((m, i) => ({ types: memberTypes[i] ?? [], ability: m.ability, item: m.item }))), [members, byId]);
   const coverage = useMemo(
-    () => teamCoverage(members.map((m, i) => attackTypes(memberTypes[i] ?? [], m.moves, table?.moves ?? null))),
+    () => teamCoverage(members.map((m, i) => ({ types: attackTypes(memberTypes[i] ?? [], m.moves, table?.moves ?? null, m.ability), ability: m.ability }))),
     [members, byId, table],
   );
   const warnings = useMemo(() => teamWarnings(defense, coverage, members.length), [defense, coverage, members.length]);
@@ -219,7 +222,9 @@ export default function TeamPage() {
                     count={members.length}
                     entry={byId.get(m.id)}
                     table={table}
+                    extras={extras}
                     onMove={(slot, move) => team && store().setMove(team.id, i, slot, move)}
+                    onExtra={(field, slug) => team && store().setExtra(team.id, i, field, slug)}
                     onShift={(delta) => team && store().moveMember(team.id, i, delta)}
                     onRemove={() => team && store().removeMember(team.id, i)}
                   />
@@ -239,7 +244,14 @@ export default function TeamPage() {
                     {t('team.defense')}
                   </h2>
                   <p className="mt-1 mb-3 text-sm text-muted">{t('team.defenseHint')}</p>
-                  <DefenseTable rows={defense} members={members.map((m, i) => ({ id: m.id, name: names[i]! }))} />
+                  <DefenseTable
+                    rows={defense}
+                    members={members.map((m, i) => {
+                      const a = m.ability ? extras?.abilities[m.ability] : undefined;
+                      const it = m.item ? extras?.items[m.item] : undefined;
+                      return { id: m.id, name: names[i]!, ability: a ? (a.names[lang] ?? a.names.en) : m.ability, item: it ? (it.names[lang] ?? it.names.en) : m.item };
+                    })}
+                  />
                 </section>
                 <section aria-labelledby="coverage-title" className="glass rounded-3xl p-5 sm:p-6">
                   <h2 id="coverage-title" className="text-lg font-bold tracking-tight">

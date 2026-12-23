@@ -1,8 +1,9 @@
 /** Carte d'un membre : image, types, 4 attaques au choix parmi celles qu'il peut apprendre. */
-import { useId, useMemo } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { prettifySlug } from '@/api/normalize';
-import { loadLearnset } from '@/api/queries';
+import { loadLearnset, loadPokemonAbilities } from '@/api/queries';
+import { hasAnalysisEffect, itemSpriteUrl, type AbilitiesItemsTable } from '@/domain/abilitiesItems';
 import { DamageClassIcon } from '@/components/detail/Moves';
 import { PokemonImage } from '@/components/PokemonImage';
 import { TypeBadge } from '@/components/TypeBadge';
@@ -13,7 +14,7 @@ import { isStab, type Learnset, type MovesTable } from '@/domain/moves';
 import { MOVES_PER_MEMBER, type TeamMember } from '@/domain/team';
 import { TYPE_COLORS } from '@/domain/typeChart';
 import { useResource } from '@/hooks/useResource';
-import { formatDexNumber, useLang, useT } from '@/i18n';
+import { formatDexNumber, useLang, useT, type MessageKey } from '@/i18n';
 
 interface Props {
   member: TeamMember;
@@ -21,12 +22,21 @@ interface Props {
   count: number;
   entry: IndexEntry | undefined;
   table: MovesTable | null;
+  extras: AbilitiesItemsTable | null;
   onMove: (slot: number, move: string | null) => void;
+  onExtra: (field: 'ability' | 'item', slug: string | null) => void;
   onShift: (delta: -1 | 1) => void;
   onRemove: () => void;
 }
 
-export function MemberCard({ member, index, count, entry, table, onMove, onShift, onRemove }: Props) {
+function ItemSprite({ slug }: { slug: string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [slug]);
+  if (failed) return <span className="size-6 shrink-0" />;
+  return <img src={itemSpriteUrl(slug)} alt="" width={24} height={24} className="size-6 shrink-0 [image-rendering:pixelated]" onError={() => setFailed(true)} />;
+}
+
+export function MemberCard({ member, index, count, entry, table, extras, onMove, onExtra, onShift, onRemove }: Props) {
   const t = useT();
   const lang = useLang();
   const baseId = useId();
@@ -44,6 +54,31 @@ export function MemberCard({ member, index, count, entry, table, onMove, onShift
     return [...all].map((slug) => ({ slug, label: moveName(slug) })).sort((a, b) => a.label.localeCompare(b.label, lang));
     // moveName ne dépend que de table et lang.
   }, [learnset.data, table, lang]);
+
+  const abilities = useResource<Array<{ slug: string; hidden: boolean }>>(`abilities:${member.id}`, (o) => loadPokemonAbilities(member.id, o));
+  // Talent par défaut : le premier talent normal du Pokémon.
+  useEffect(() => {
+    const list = abilities.data;
+    if (list?.length && (!member.ability || !list.some((a) => a.slug === member.ability))) onExtra('ability', (list.find((a) => !a.hidden) ?? list[0]!).slug);
+  }, [abilities.data, member.ability]);
+  const abilityName = (slug: string) => {
+    const a = extras?.abilities[slug];
+    return a ? (a.names[lang] ?? a.names.en) : prettifySlug(slug);
+  };
+  const itemsByCategory = useMemo(() => {
+    if (!extras) return [];
+    return extras.itemCategories.map((c) => ({
+      slug: c.slug,
+      items: Object.entries(extras.items)
+        .filter(([, it]) => it.category === c.slug)
+        .map(([slug, it]) => ({ slug, label: it.names[lang] ?? it.names.en }))
+        .sort((a, b) => a.label.localeCompare(b.label, lang)),
+    }));
+  }, [extras, lang]);
+  const abilityInfo = member.ability ? extras?.abilities[member.ability] : undefined;
+  const itemInfo = member.item ? extras?.items[member.item] : undefined;
+  const effectNote = (field: 'ability' | 'item', slug: string | undefined) =>
+    slug && hasAnalysisEffect[field](slug) ? <span className="font-semibold text-emerald-700 dark:text-emerald-300"> {t('team.inAnalysis')}</span> : null;
 
   const glow = entry ? TYPE_COLORS[entry.types[0]!].glow : 'transparent';
 
@@ -71,6 +106,67 @@ export function MemberCard({ member, index, count, entry, table, onMove, onShift
           <button type="button" onClick={onRemove} aria-label={t('team.remove', { name })} className="grid size-8 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-fg">
             <CloseIcon className="size-4" />
           </button>
+        </div>
+      </div>
+
+      <div className="relative grid gap-2 sm:grid-cols-2">
+        <div className="grid min-w-0 content-start gap-1">
+          <label htmlFor={`${baseId}-ability`} className="text-xs font-semibold text-muted">
+            {t('team.ability')}
+          </label>
+          <select
+            id={`${baseId}-ability`}
+            value={member.ability ?? ''}
+            disabled={abilities.status !== 'ready'}
+            onChange={(e) => onExtra('ability', e.target.value || null)}
+            className="h-9 min-w-0 rounded-xl border border-line bg-surface px-2.5 text-sm font-semibold disabled:opacity-50"
+          >
+            {abilities.status !== 'ready' && <option value="">{abilities.status === 'error' ? t('detail.sectionError') : t('team.loadingMoves')}</option>}
+            {abilities.data?.map((a) => (
+              <option key={a.slug} value={a.slug}>
+                {abilityName(a.slug)}
+                {a.hidden ? ` (${t('team.hiddenAbility')})` : ''}
+              </option>
+            ))}
+          </select>
+          {abilityInfo && (
+            <p className="text-xs text-muted">
+              {abilityInfo.descriptions[lang] ?? abilityInfo.descriptions.en}
+              {effectNote('ability', member.ability)}
+            </p>
+          )}
+        </div>
+        <div className="grid min-w-0 content-start gap-1">
+          <label htmlFor={`${baseId}-item`} className="text-xs font-semibold text-muted">
+            {t('team.item')}
+          </label>
+          <div className="flex min-w-0 items-center gap-1.5">
+            {member.item && <ItemSprite slug={member.item} />}
+            <select
+              id={`${baseId}-item`}
+              value={member.item ?? ''}
+              disabled={!extras}
+              onChange={(e) => onExtra('item', e.target.value || null)}
+              className="h-9 min-w-0 flex-1 rounded-xl border border-line bg-surface px-2.5 text-sm font-semibold disabled:opacity-50"
+            >
+              <option value="">{t('team.noItem')}</option>
+              {itemsByCategory.map((c) => (
+                <optgroup key={c.slug} label={t(`team.itemCategory.${c.slug}` as MessageKey)}>
+                  {c.items.map((it) => (
+                    <option key={it.slug} value={it.slug}>
+                      {it.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+          {itemInfo && (
+            <p className="text-xs text-muted">
+              {itemInfo.descriptions[lang] ?? itemInfo.descriptions.en}
+              {effectNote('item', member.item)}
+            </p>
+          )}
         </div>
       </div>
 

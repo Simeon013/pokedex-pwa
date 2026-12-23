@@ -71,6 +71,34 @@ test.describe('Équipes', () => {
     await expect(page.getByRole('combobox', { name: 'Équipe', exact: true })).toHaveCount(0);
   });
 
+  test('talents et objets : choix, effet dans l’analyse, partage', async ({ page }) => {
+    // Libégon (Sol/Dragon) et Dracaufeu (Feu/Vol).
+    await page.goto('/team?t=330::levitate,6&n=Vol');
+    await page.getByRole('button', { name: 'Importer' }).click();
+    const abilities = page.getByRole('combobox', { name: 'Talent' });
+    await expect(abilities.nth(0)).toHaveValue('levitate');
+    // Talent par défaut : premier talent normal.
+    await expect(abilities.nth(1)).toHaveValue('blaze');
+    await expect(page.getByText('Pris en compte dans l’analyse.')).toHaveCount(1);
+
+    const defense = page.locator('section[aria-labelledby="defense-title"]');
+    const groundRow = defense.getByRole('row').filter({ has: page.getByText('Sol', { exact: true }) });
+    await expect(groundRow.getByRole('cell').nth(0)).toContainText('×0 (Lévitation)');
+
+    // Baie Charti (anti-Roche) : Dracaufeu passe de ×4 à ×2 contre la Roche.
+    await page.getByRole('combobox', { name: 'Objet tenu' }).nth(1).selectOption('charti-berry');
+    const rockRow = defense.getByRole('row').filter({ has: page.getByText('Roche', { exact: true }) });
+    await expect(rockRow.getByRole('cell').nth(1)).toContainText('×2 (Baie Charti)');
+    await expect(page.getByText('Pris en compte dans l’analyse.')).toHaveCount(2);
+
+    await page.reload();
+    await expect(page.getByRole('combobox', { name: 'Objet tenu' }).nth(1)).toHaveValue('charti-berry');
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByRole('button', { name: 'Partager' }).click();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(decodeURIComponent(link)).toContain('t=330::levitate,6::blaze:charti-berry');
+  });
+
   for (const scheme of ['dark', 'light'] as const) {
     test(`accessibilité (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });

@@ -20,6 +20,8 @@ export interface TeamsState {
   removeMember: (teamId: string, index: number) => void;
   moveMember: (teamId: string, index: number, delta: -1 | 1) => void;
   setMove: (teamId: string, index: number, slot: number, move: string | null) => void;
+  /** Talent ou objet d'un membre (null : retiré). */
+  setExtra: (teamId: string, index: number, field: 'ability' | 'item', slug: string | null) => void;
   clear: () => void;
 }
 
@@ -78,6 +80,19 @@ export const useTeams = create<TeamsState>()(
               moves[slot] = move ?? '';
               // Pas de doublon ni de trou : on compacte.
               return { ...m, moves: moves.filter((x, j) => x && moves.indexOf(x) === j) };
+            }),
+          })),
+        })),
+      setExtra: (teamId, index, field, slug) =>
+        set((s) => ({
+          teams: updateTeam(s.teams, teamId, (t) => ({
+            ...t,
+            members: t.members.map((m, i) => {
+              if (i !== index) return m;
+              const next = { ...m };
+              if (slug) next[field] = slug;
+              else delete next[field];
+              return next;
             }),
           })),
         })),

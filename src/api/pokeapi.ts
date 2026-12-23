@@ -14,6 +14,8 @@
 import type {
   Ability,
   EvolutionChain,
+  Item,
+  ItemCategory,
   LocalizedResource,
   LocationAreaEncounter,
   Move,
@@ -221,6 +223,8 @@ export const pokeapi = {
   ability: (id: Ref, o?: FetchOptions) => fetchJson<Ability>(`ability/${id}`, o),
   move: (id: Ref, o?: FetchOptions) => fetchJson<Move>(`move/${id}`, o),
   versionGroup: (id: Ref, o?: FetchOptions) => fetchJson<VersionGroup>(`version-group/${id}`, o),
+  item: (id: Ref, o?: FetchOptions) => fetchJson<Item>(`item/${id}`, o),
+  itemCategory: (id: Ref, o?: FetchOptions) => fetchJson<ItemCategory>(`item-category/${id}`, o),
   /** Ressource exposant des `names` traduits : item, version, egg-group, location-area, location… */
   localized: (kind: LocalizedKind, id: Ref, o?: FetchOptions) => fetchJson<LocalizedResource>(`${kind}/${id}`, o),
   /** Liste complète d'un endpoint (une seule requête, limit élevé ; le miroir renvoie tout). */
@@ -229,6 +233,7 @@ export const pokeapi = {
 
 export type LocalizedKind =
   | 'item'
+  | 'item-category'
   | 'version'
   | 'version-group'
   | 'egg-group'

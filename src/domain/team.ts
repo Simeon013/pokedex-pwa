@@ -3,6 +3,7 @@
  * alertes, et format de partage par lien.
  */
 import { TYPE_NAMES, type TypeName } from './models';
+import { applyDefense, applyOffense, moveTypeWith, type EffectSource } from './abilitiesItems';
 import type { MoveInfo } from './moves';
 import { defensiveMultiplier, effectiveness } from './typeChart';
 
@@ -14,6 +15,17 @@ export interface TeamMember {
   id: number;
   /** Slugs d'attaques, 4 au plus. */
   moves: string[];
+  /** Talent choisi (slug PokeAPI). */
+  ability?: string;
+  /** Objet tenu (slug PokeAPI). */
+  item?: string;
+}
+
+/** Ce que l'analyse doit savoir d'un membre. */
+export interface MemberProfile {
+  types: readonly TypeName[];
+  ability?: string;
+  item?: string;
 }
 
 export interface Team {
@@ -26,20 +38,24 @@ export interface Team {
 
 export interface DefenseRow {
   type: TypeName;
-  /** Multiplicateur subi par chaque membre. */
+  /** Multiplicateur subi par chaque membre (talent et objet compris). */
   multipliers: number[];
+  /** Pour chaque membre : talent ou objet qui a modifié le multiplicateur, sinon null. */
+  sources: Array<EffectSource | null>;
   weak: number;
   resist: number;
   immune: number;
 }
 
 /** Pour chaque type attaquant : ce que subit chaque membre, et combien sont faibles / résistent. */
-export function teamDefense(memberTypes: ReadonlyArray<readonly TypeName[]>): DefenseRow[] {
+export function teamDefense(members: readonly MemberProfile[]): DefenseRow[] {
   return TYPE_NAMES.map((type) => {
-    const multipliers = memberTypes.map((types) => defensiveMultiplier(type, types));
+    const applied = members.map((m) => applyDefense(defensiveMultiplier(type, m.types), type, m.ability, m.item));
+    const multipliers = applied.map((a) => a.value);
     return {
       type,
       multipliers,
+      sources: applied.map((a) => a.source),
       weak: multipliers.filter((x) => x > 1).length,
       resist: multipliers.filter((x) => x > 0 && x < 1).length,
       immune: multipliers.filter((x) => x === 0).length,
@@ -53,12 +69,17 @@ export function teamDefense(memberTypes: ReadonlyArray<readonly TypeName[]>): De
  * Types offensifs d'un membre : ceux de ses attaques offensives choisies ; sans attaque
  * offensive choisie, ses propres types (il en aura presque toujours une de son type).
  */
-export function attackTypes(memberTypes: readonly TypeName[], moves: readonly string[], table: Record<string, MoveInfo> | null): TypeName[] {
+export function attackTypes(memberTypes: readonly TypeName[], moves: readonly string[], table: Record<string, MoveInfo> | null, ability?: string): TypeName[] {
   const fromMoves = moves
     .map((m) => table?.[m])
     .filter((i): i is MoveInfo => !!i && i.damageClass !== 'status')
     .map((i) => i.type);
-  return [...new Set(fromMoves.length ? fromMoves : memberTypes)];
+  return [...new Set((fromMoves.length ? fromMoves : memberTypes).map((type) => moveTypeWith(type, ability)))];
+}
+
+export interface MemberAttack {
+  types: readonly TypeName[];
+  ability?: string;
 }
 
 export interface CoverageCell {
@@ -71,12 +92,12 @@ export interface CoverageCell {
 }
 
 /** Pour chaque type défenseur : le meilleur multiplicateur atteint par l'équipe. */
-export function teamCoverage(memberAttackTypes: ReadonlyArray<readonly TypeName[]>): CoverageCell[] {
+export function teamCoverage(members: readonly MemberAttack[]): CoverageCell[] {
   return TYPE_NAMES.map((type) => {
-    let best = memberAttackTypes.length ? 0 : 1;
+    let best = members.length ? 0 : 1;
     let by: number[] = [];
-    memberAttackTypes.forEach((attacks, i) => {
-      const m = Math.max(0, ...attacks.map((a) => effectiveness(a, type)));
+    members.forEach(({ types: attacks, ability }, i) => {
+      const m = Math.max(0, ...attacks.map((a) => applyOffense(effectiveness(a, type), a, type, ability)));
       if (m > best) {
         best = m;
         by = [i];
@@ -112,25 +133,39 @@ export function teamWarnings(defense: readonly DefenseRow[], coverage: readonly 
 
 /* ---------- Partage ---------- */
 
-/** Équipe → paramètre d'URL : "25:thunderbolt.surf,6:flamethrower". */
+/**
+ * Équipe → paramètre d'URL : "25:thunderbolt.surf:static:light-ball,6:flamethrower".
+ * Ordre : numéro, attaques, talent, objet (champs vides en fin de membre omis).
+ */
 export function encodeTeam(members: readonly TeamMember[]): string {
-  return members.map((m) => [m.id, m.moves.join('.')].filter(Boolean).join(':')).join(',');
+  return members
+    .map((m) => {
+      const parts = [String(m.id), m.moves.join('.'), m.ability ?? '', m.item ?? ''];
+      while (parts.length > 1 && !parts[parts.length - 1]) parts.pop();
+      return parts.join(':');
+    })
+    .join(',');
 }
+
+const SLUG = /^[a-z0-9-]{1,40}$/;
 
 /** Paramètre d'URL → membres (entrées invalides ignorées, 6 au plus, 4 attaques chacun). */
 export function decodeTeam(param: string | null): TeamMember[] {
   if (!param) return [];
   const out: TeamMember[] = [];
   for (const part of param.split(',')) {
-    const [rawId = '', rawMoves = ''] = part.split(':');
+    const [rawId = '', rawMoves = '', rawAbility = '', rawItem = ''] = part.split(':');
     const id = Number(rawId);
     if (!Number.isInteger(id) || id <= 0) continue;
     const moves = rawMoves
       .split('.')
-      .filter((m) => /^[a-z0-9-]{1,40}$/.test(m))
+      .filter((m) => SLUG.test(m))
       .filter((m, i, all) => all.indexOf(m) === i)
       .slice(0, MOVES_PER_MEMBER);
-    out.push({ id, moves });
+    const member: TeamMember = { id, moves };
+    if (SLUG.test(rawAbility)) member.ability = rawAbility;
+    if (SLUG.test(rawItem)) member.item = rawItem;
+    out.push(member);
     if (out.length === TEAM_SIZE) break;
   }
   return out;

@@ -19,6 +19,7 @@ import { localizedNames } from '../src/api/normalize.ts';
 import { generationFromRoman } from '../src/domain/generations.ts';
 import { TYPE_NAMES } from '../src/domain/models.ts';
 import { pokeapi, setFetchImplementation, type LocalizedKind } from '../src/api/pokeapi.ts';
+import { ITEM_CATEGORIES, type AbilitiesItemsTable, type AbilityData } from '../src/domain/abilitiesItems.ts';
 import { versionGroupName, type MoveInfo, type MovesTable } from '../src/domain/moves.ts';
 import { STATIC_NAME_KINDS } from '../src/domain/staticNames.ts';
 
@@ -27,6 +28,7 @@ const cacheDir = join(root, '.cache', 'pokeapi');
 const outFile = join(root, 'public', 'data', 'index.json');
 const namesFile = join(root, 'public', 'data', 'names.json');
 const movesFile = join(root, 'public', 'data', 'moves.json');
+const abilitiesItemsFile = join(root, 'public', 'data', 'abilities-items.json');
 const force = process.argv.includes('--force');
 
 if (process.env.HTTPS_PROXY || process.env.https_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
@@ -162,9 +164,58 @@ async function buildMoves() {
   console.log(`✔ ${Object.keys(sorted).length} attaques, ${versionGroups.length} jeux → public/data/moves.json (${(json.length / 1024).toFixed(0)} Ko)`);
 }
 
-main()
+/** Noms et descriptions (fr, en) : entrée de jeu la plus récente, sinon effet court. */
+function texts(
+  names: Parameters<typeof localizedNames>[0],
+  slug: string,
+  flavors: Array<{ text: string; language: { name: string } }>,
+  effects: Array<{ short_effect: string; language: { name: string } }>,
+): AbilityData {
+  const n = localizedNames(names, slug);
+  const descriptions: AbilityData['descriptions'] = {};
+  for (const f of flavors) if (f.language.name === 'fr' || f.language.name === 'en') descriptions[f.language.name] = clean(f.text);
+  for (const e of effects) if (e.language.name === 'fr' || e.language.name === 'en') descriptions[e.language.name] ??= clean(e.short_effect);
+  return { names: n.fr ? { en: n.en, fr: n.fr } : { en: n.en }, descriptions };
+}
+
+/** Talents (série principale) et objets tenus utiles en combat, pour le Team builder. */
+async function buildAbilitiesItems() {
+  const abilities: AbilitiesItemsTable['abilities'] = {};
+  const { results } = await pokeapi.list('ability');
+  for (let i = 0; i < results.length; i += 16) {
+    await Promise.all(
+      results.slice(i, i + 16).map(async ({ name }) => {
+        const a = await pokeapi.ability(name);
+        if (a.is_main_series === false) return;
+        abilities[a.name] = texts(a.names, a.name, a.flavor_text_entries.map((f) => ({ text: f.flavor_text, language: f.language })), a.effect_entries);
+      }),
+    );
+  }
+  const items: AbilitiesItemsTable['items'] = {};
+  const itemCategories: AbilitiesItemsTable['itemCategories'] = [];
+  for (const slug of ITEM_CATEGORIES) {
+    const c = await pokeapi.itemCategory(slug);
+    const named = await pokeapi.localized('item-category', slug).catch(() => null);
+    const n = localizedNames(named?.names ?? [], slug);
+    itemCategories.push({ slug, names: n.fr ? { en: n.en, fr: n.fr } : { en: n.en } });
+    await Promise.all(
+      c.items.map(async ({ name }) => {
+        const it = await pokeapi.item(name);
+        items[it.name] = { ...texts(it.names, it.name, it.flavor_text_entries, it.effect_entries), category: slug };
+      }),
+    );
+  }
+  const sort = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+  const json = JSON.stringify({ abilities: sort(abilities), items: sort(items), itemCategories } satisfies AbilitiesItemsTable);
+  await writeFile(abilitiesItemsFile, json);
+  console.log(`✔ ${Object.keys(abilities).length} talents, ${Object.keys(items).length} objets → public/data/abilities-items.json (${(json.length / 1024).toFixed(0)} Ko)`);
+}
+
+const only = process.argv.includes('--abilities-items');
+(only ? Promise.resolve().then(buildAbilitiesItems) : main()
   .then(buildNames)
   .then(buildMoves)
+  .then(buildAbilitiesItems))
   .catch((err: unknown) => {
     console.error('\n✖ Échec de la génération de l’index :', err);
     process.exit(1);

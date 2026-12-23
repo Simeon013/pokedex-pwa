@@ -5,12 +5,14 @@ import type { TypeName } from '@/domain/models';
 import type { CoverageCell, DefenseRow, TeamWarning } from '@/domain/team';
 import { useT } from '@/i18n';
 
-/** ×4, ×2, ½, ¼, ×0 ; rien pour ×1. */
-function multiplierLabel(m: number): string {
-  if (m === 0.25) return '¼';
-  if (m === 0.5) return '½';
+const FRACTIONS: Record<number, string> = { 0.125: '⅛', 0.25: '¼', 0.375: '⅜', 0.5: '½', 0.625: '⅝', 0.75: '¾', 0.875: '⅞' };
+
+/** ×4, ×2, ×1¼, ¾, ½, ¼, ×0 ; rien pour ×1. */
+export function multiplierLabel(m: number): string {
   if (m === 1) return '';
-  return `×${m}`;
+  const whole = Math.floor(m);
+  const frac = FRACTIONS[Math.round((m - whole) * 1000) / 1000] ?? (m - whole ? String(Math.round((m - whole) * 100) / 100).slice(1) : '');
+  return whole === 0 && frac ? frac : `×${whole}${frac}`;
 }
 
 function cellClass(m: number): string {
@@ -54,7 +56,7 @@ export function Warnings({ warnings }: { warnings: TeamWarning[] }) {
   );
 }
 
-export function DefenseTable({ rows, members }: { rows: DefenseRow[]; members: Array<{ id: number; name: string }> }) {
+export function DefenseTable({ rows, members }: { rows: DefenseRow[]; members: Array<{ id: number; name: string; ability?: string; item?: string }> }) {
   const t = useT();
   return (
     <div className="-mx-2 overflow-x-auto sm:mx-0">
@@ -86,12 +88,18 @@ export function DefenseTable({ rows, members }: { rows: DefenseRow[]; members: A
                 <th scope="row" className="py-0.5 pr-1 text-left font-normal">
                   <TypeBadge type={r.type} />
                 </th>
-                {r.multipliers.map((m, i) => (
-                  <td key={i} className={`h-7 rounded-md text-center font-bold tabular-nums ${cellClass(m)}`}>
-                    {multiplierLabel(m)}
-                    {m === 1 && <span className="sr-only">×1</span>}
-                  </td>
-                ))}
+                {r.multipliers.map((m, i) => {
+                  const source = r.sources[i];
+                  const why = source ? members[i]?.[source] : undefined;
+                  return (
+                    <td key={i} title={why} className={`relative h-7 rounded-md text-center font-bold tabular-nums ${cellClass(m)} ${source ? 'ring-1 ring-amber-500 ring-inset' : ''}`}>
+                      {multiplierLabel(m)}
+                      {m === 1 && <span className="sr-only">×1</span>}
+                      {why && <span className="sr-only"> ({why})</span>}
+                      {source && <span aria-hidden className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-amber-500" />}
+                    </td>
+                  );
+                })}
                 <td className={`text-center font-bold tabular-nums ${alarming ? 'text-red-700 dark:text-red-300' : r.weak ? '' : 'text-muted'}`}>{r.weak}</td>
                 <td className={`text-center font-bold tabular-nums ${r.resist + r.immune ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted'}`}>{r.resist + r.immune}</td>
               </tr>
