@@ -26,7 +26,10 @@ import { useSettings } from '@/store/settings';
 import { useShallow } from 'zustand/react/shallow';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
-/** Les cartes montées dans cette fenêtre après l'affichage de la liste apparaissent en cascade. */
+/**
+ * Les cartes montées dans cette fenêtre après l'affichage de la liste apparaissent en cascade.
+ * Au défilement, pas d'animation : animer chaque carte qui entre coûtait des images (saccades).
+ */
 const CASCADE_WINDOW_MS = 900;
 
 export default function ListPage() {
@@ -69,10 +72,10 @@ export default function ListPage() {
   }, [status, deferredFilters]);
 
   const renderItem = useCallback(
-    (entry: IndexEntry, i: number, column: number) => {
+    (entry: IndexEntry, i: number) => {
       const inCascade = performance.now() - shownAt.current < CASCADE_WINDOW_MS;
       return (
-        <PokemonCard entry={entry} lang={lang} reducedMotion={reduced} shiny={shiny} priority={i < 6} appearDelay={inCascade ? Math.min(i, 24) * 0.03 : column * 0.03} />
+        <PokemonCard entry={entry} lang={lang} reducedMotion={reduced} shiny={shiny} priority={i < 6} appearDelay={inCascade ? Math.min(i, 24) * 0.03 : null} />
       );
     },
     [lang, reduced, shiny],

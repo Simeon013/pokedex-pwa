@@ -1,8 +1,8 @@
 /**
  * Carte de la grille : numéro, artwork sur halo coloré par type, nom, types, favori.
- * L'artwork porte un `layoutId` pour la transition partagée vers la fiche (étape 4).
+ * Au clic, l'artwork « vole » jusqu'à la fiche (voir spriteFlight). Aucune animation JavaScript
+ * par carte : l'apparition est en CSS, la liste reste fluide au défilement.
  */
-import { m } from 'framer-motion';
 import { memo, useRef, type PointerEvent } from 'react';
 import { Link } from 'react-router';
 import { displayName } from '@/domain/filters';
@@ -11,6 +11,7 @@ import { TYPE_COLORS } from '@/domain/typeChart';
 import { formatDexNumber, useT } from '@/i18n';
 import { FavoriteButton } from './FavoriteButton';
 import { PokemonImage } from './PokemonImage';
+import { startSpriteFlight } from './spriteFlight';
 import { TypeBadge } from './TypeBadge';
 
 interface Props {
@@ -31,6 +32,7 @@ export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay,
   const primary = TYPE_COLORS[entry.types[0] ?? 'normal'];
   const secondary = TYPE_COLORS[entry.types[1] ?? entry.types[0] ?? 'normal'];
   const cardRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLDivElement>(null);
 
   // Inclinaison légère qui suit le pointeur (désactivée si animations réduites).
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -45,18 +47,13 @@ export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay,
   };
 
   return (
-    <m.div
-      className="h-full"
-      initial={appearDelay === null || reducedMotion ? false : { opacity: 0, y: 18, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.35, delay: appearDelay ?? 0, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <div className={appearDelay === null || reducedMotion ? 'h-full' : 'card-appear h-full'} style={appearDelay ? { animationDelay: `${appearDelay}s` } : undefined}>
       {/* Le lien couvre toute la carte via ::after ; le bouton favori reste au-dessus (pas d'élément interactif imbriqué). */}
       <div
         ref={cardRef}
         onPointerMove={onMove}
         onPointerLeave={onLeave}
-        className="group glass relative flex h-full flex-col overflow-hidden rounded-3xl p-3 transition-[transform,box-shadow] duration-200 ease-out will-change-transform hover:shadow-[0_18px_50px_-18px_var(--card-glow)] has-[a:focus-visible]:shadow-[0_18px_50px_-18px_var(--card-glow)] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent"
+        className="group glass relative flex h-full flex-col overflow-hidden rounded-3xl p-3 transition-[transform,box-shadow] duration-200 ease-out hover:shadow-[0_18px_50px_-18px_var(--card-glow)] has-[a:focus-visible]:shadow-[0_18px_50px_-18px_var(--card-glow)] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent"
         style={{ ['--card-glow' as string]: primary.glow }}
       >
         <div className="flex items-start justify-between">
@@ -70,11 +67,7 @@ export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay,
             className="absolute inset-[12%] rounded-full opacity-50 blur-xl transition-[opacity,transform] duration-300 group-hover:scale-110 group-hover:opacity-80"
             style={{ background: `radial-gradient(circle at 40% 35%, ${primary.glow}, ${secondary.bg} 70%, transparent 72%)` }}
           />
-          <m.div
-            layoutId={reducedMotion ? undefined : `sprite-${entry.id}`}
-            transition={{ layout: { type: 'spring', stiffness: 170, damping: 24, mass: 0.9 } }}
-            className="relative"
-          >
+          <div ref={imageRef} className="relative">
             <PokemonImage
               id={entry.id}
               shiny={shiny}
@@ -83,13 +76,14 @@ export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay,
               priority={priority}
               className="aspect-square h-auto max-h-full w-auto max-w-full drop-shadow-[0_8px_12px_rgb(0_0_0_/_0.35)] transition-transform duration-300 group-hover:scale-105"
             />
-          </m.div>
+          </div>
         </div>
 
         <div className="shrink-0 pt-1 text-center">
           <h3 className="truncate text-[15px] leading-tight font-bold" title={name}>
             <Link
               to={`/pokemon/${entry.id}`}
+              onClick={() => !reducedMotion && imageRef.current && startSpriteFlight(entry.id, imageRef.current)}
               aria-label={t('list.open', { name })}
               className="outline-none after:absolute after:inset-0 after:rounded-3xl after:content-['']"
             >
@@ -106,7 +100,7 @@ export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay,
           </div>
         </div>
       </div>
-    </m.div>
+    </div>
   );
 });
 

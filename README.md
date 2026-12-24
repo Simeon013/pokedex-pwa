@@ -43,7 +43,7 @@ npm run build:index  # régénère public/data/ (index, noms traduits, attaques,
 | `/team` | **Équipes** : 6 Pokémon avec talent, objet tenu et 4 attaques chacun (parmi celles qu'il peut apprendre), plusieurs équipes enregistrées, ordre modifiable. Analyse : faiblesses communes, tableau défensif type × membre, couverture offensive d'après les attaques choisies. Talents et objets qui changent les dégâts pris en compte (Lévitation, Absorb Eau, Filtre, Garde Mystik, Ballon, baies anti-type…, marqués d'un point orange). Partage par lien (`/team?t=25:thunderbolt.surf:static:light-ball,6&n=Kanto`) avec import. Bouton « Ajouter à l'équipe » sur chaque fiche. |
 | `/quiz` | **Quiz « Quel est ce Pokémon ? »** : silhouette à deviner, 4 propositions (touches 1 à 4) ou nom à taper (français ou anglais, accents et une faute tolérés). 10 ou 20 questions, générations au choix, indice (types et première lettre) à 1 point au lieu de 2, cri à la révélation, record par mode. **Défi du jour** : 10 Pokémon tirés de la date, les mêmes pour tout le monde, un seul essai compté, série de jours, résultat à partager (cases 🟩🟨🟥). |
 | `/compare?ids=6,9` | Jusqu'à 4 Pokémon : radar des stats, tableau (meilleures valeurs), faiblesses. URL partageable. |
-| `/settings` | Thème, langue, animations, son, cache hors ligne, installation. |
+| `/settings` | Thème, langue, animations, son, **sauvegarde** (export de la collection, des équipes, du quiz et des réglages dans un fichier JSON, restauration après confirmation), cache hors ligne, installation. |
 | `/present/:id` | Mode présentation plein écran : un Pokémon à la fois, lecture automatique (8 s). |
 
 Chaque page est un fichier JavaScript séparé, chargé à la navigation.
@@ -116,6 +116,18 @@ Accessibilité 100, bonnes pratiques 100, SEO 100 sur toutes les pages (mobile e
 - Noms traduits des jeux, groupes d'œufs, habitats… embarqués (`public/data/names.json`) :
   une fiche fait ~15 requêtes au lieu de ~60 à la première visite, aucune ensuite.
 - Gros rendus en transition React (pas de longue tâche bloquante), places réservées (CLS < 0,01).
+- **Fluidité au défilement** (mesurée sur mobile simulé, CPU ÷4) : les cartes n'ont aucune
+  animation JavaScript (apparition en CSS, seulement à l'affichage de la liste et aux changements
+  de filtre, pas au défilement : animer chaque carte entrante coûtait des images). L'image qui
+  vole vers la fiche est une animation FLIP déclenchée au clic (`src/components/spriteFlight.ts`)
+  au lieu d'un `layoutId` posé sur chaque carte. JavaScript pendant le défilement divisé par
+  deux (1,45 s → 0,77 s sur 2,3 s de défilement).
+- **GPU** : pas de flou d'arrière-plan (`backdrop-filter`) sur les cartes et sections posées sur
+  le fond (il ne se voyait pas, mais se recalculait à chaque image) ; réservé à ce qui passe
+  par-dessus le contenu (en-tête, barres, menus, notifications : `glass-blur`). Halos du fond sur
+  une couche fixe à part au lieu d'un `background-attachment: fixed` repeint au défilement.
+- Première visite : le service worker précharge ~1 Mo compressé (application, polices, index et
+  tables d'attaques, talents, recherche inversée) pour le hors ligne, en arrière-plan, une fois.
 
 ## Module 3D (`src/three/`) — masqué
 
@@ -175,6 +187,9 @@ servir `index.html` pour toutes les routes (application monopage).
   que sur GitHub Pages (pages statiques générées) et seulement en français. Sur Vercel et Netlify,
   toutes les adresses servent `index.html` (aperçu générique). Le mode présentation
   (`/present/25`) a aussi ses pages (~6 Ko, sans instantané).
+- **Sauvegarde** : manuelle (fichier à exporter puis restaurer), pas de synchronisation
+  automatique entre appareils (pas de compte ni de serveur). La restauration remplace les
+  données présentes dans le fichier ; elle ne les fusionne pas.
 - **Recherche inversée** : PokeAPI indique qu'un Pokémon *peut* apprendre une attaque, tous jeux et
   méthodes confondus, sans dire dans quel jeu ; une attaque retirée des jeux récents compte toujours.
 - **Défi du jour** : « le même pour tout le monde » suppose la même date locale ; deux personnes de

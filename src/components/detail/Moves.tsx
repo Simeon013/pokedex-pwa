@@ -132,7 +132,7 @@ function MoveDetails({ row, id, colSpan }: { row: MoveRow; id: string; colSpan: 
           {info && info.priority !== 0 && <span>{t('moves.priority', { n: info.priority > 0 ? `+${info.priority}` : info.priority })}</span>}
           {row.method !== 'level-up' && row.method !== 'machine' && <span>{method}</span>}
         </p>
-        <Link to={`/pokedex?move=${row.slug}`} className="mt-2 inline-block text-xs font-bold text-accent underline-offset-2 hover:underline">
+        <Link to={`/pokedex?move=${row.slug}`} className="mt-2 inline-block text-xs font-bold text-accent-text underline-offset-2 hover:underline">
           {t('learn.whoElseMove', { name: info ? (info.names[lang] ?? info.names.en) : prettifySlug(row.slug) })} →
         </Link>
       </td>

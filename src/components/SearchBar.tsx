@@ -139,7 +139,7 @@ export function SearchBar() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.15 }}
-            className="glass absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl bg-bg/95 shadow-2xl"
+            className="glass glass-blur absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl bg-bg/95 shadow-2xl"
           >
             <ul id={listId} role="listbox" aria-label={t('search.suggestions')} className="max-h-[60vh] overflow-y-auto p-1.5">
               {suggestions.length === 0 && <li className="px-3 py-4 text-center text-sm text-muted">{t('search.noSuggestion')}</li>}

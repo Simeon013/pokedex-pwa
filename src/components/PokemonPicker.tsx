@@ -49,7 +49,7 @@ export function PokemonPicker({ onPick, exclude = NONE, label, placeholder }: { 
         className="w-full rounded-2xl border border-line bg-surface px-4 py-3 outline-none focus:border-accent"
       />
       {results.length > 0 && (
-        <ul id={listId} role="listbox" aria-label={t('search.suggestions')} className="glass absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-auto rounded-2xl p-1.5 shadow-2xl">
+        <ul id={listId} role="listbox" aria-label={t('search.suggestions')} className="glass glass-blur absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-auto rounded-2xl p-1.5 shadow-2xl">
           {results.map((e, i) => (
             <li
               key={e.id}

@@ -3,7 +3,7 @@
  * - vues officiel / HOME / animé (GIF) / pixel, face ou dos, mâle ou femelle ;
  * - bascule shiny (globale, touche S) avec fondu enchaîné et gerbe d'étoiles ;
  * - légère parallaxe qui suit le pointeur (souris uniquement, désactivée si animations réduites) ;
- * - `layoutId` partagé avec la carte de la liste pour la transition « sprite qui vole » ;
+ * - arrivée « sprite qui vole » depuis une carte ou un arbre d'évolution (spriteFlight) ;
  * - vue « 3D » : modèle procédural (chargé à la demande), avec repli 2D si l'appareil est trop lent.
  */
 import { AnimatePresence, m, useIsPresent, useMotionValue, useSpring, useTransform } from 'framer-motion';
@@ -203,8 +203,6 @@ export function SpriteViewer({ id, name, sprites, glow, typeColors }: Props) {
         />
         <m.div
           data-sprite-stage
-          layoutId={reduced ? undefined : `sprite-${id}`}
-          transition={{ layout: { type: 'spring', stiffness: 170, damping: 24, mass: 0.9 } }}
           className="relative size-full" style={reduced || show3d ? undefined : { rotateX: rx, rotateY: ry, x: tx }}>
           {show3d ? (
             <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-muted" role="status">{t('sprite.loading3d')}</div>}>

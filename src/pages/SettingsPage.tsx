@@ -1,5 +1,5 @@
 /**
- * Réglages : apparence (thème, langue, animations), son, données hors ligne (espace, protection,
+ * Réglages : apparence (thème, langue, animations), son, sauvegarde des données, données hors ligne (espace, protection,
  * vidage du cache), installation de l'application, mentions.
  */
 import { useEffect, useState, type ReactNode } from 'react';
@@ -10,6 +10,7 @@ import { LANG_LABELS, useLang, useT } from '@/i18n';
 import { useInstall } from '@/pwa/install';
 import { useSettings, type MotionPref, type ThemePref } from '@/store/settings';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { BackupCard } from '@/components/BackupCard';
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -125,6 +126,10 @@ export default function SettingsPage() {
 
         <Card title={t('settings.sound')}>
           <Toggle label={t('settings.playCry')} checked={s.playCryOnOpen} onChange={s.setPlayCryOnOpen} />
+        </Card>
+
+        <Card title={t('backup.title')}>
+          <BackupCard />
         </Card>
 
         <Card title={t('settings.data')}>

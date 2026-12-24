@@ -31,7 +31,7 @@ export function OfflineBanner() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className={`glass rounded-full px-4 py-2 text-sm font-medium shadow-xl ${online ? 'text-emerald-400' : 'text-amber-300'}`}
+            className={`glass glass-blur rounded-full px-4 py-2 text-sm font-medium shadow-xl ${online ? 'text-emerald-400' : 'text-amber-300'}`}
           >
             {message}
           </m.p>

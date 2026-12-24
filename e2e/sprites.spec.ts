@@ -48,7 +48,8 @@ test.describe('Sprites et mode shiny', () => {
       const t0 = performance.now();
       const tick = () => {
         const el = document.querySelector('[data-sprite-stage]');
-        if (el) (window as unknown as { __xs: number[] }).__xs.push(el.getBoundingClientRect().width);
+        // Image d'arrivée cachée le temps de mesurer sa place : ces images-là ne comptent pas.
+        if (el && getComputedStyle(el).visibility !== 'hidden') (window as unknown as { __xs: number[] }).__xs.push(el.getBoundingClientRect().width);
         if (performance.now() - t0 < 1200) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);

@@ -30,7 +30,7 @@ export function UpdatePrompt() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
-            className="glass pointer-events-auto flex items-center gap-3 rounded-2xl py-2 pr-2 pl-4 text-sm shadow-xl"
+            className="glass glass-blur pointer-events-auto flex items-center gap-3 rounded-2xl py-2 pr-2 pl-4 text-sm shadow-xl"
           >
             <span>{needRefresh ? t('pwa.updateReady') : t('pwa.offlineReady')}</span>
             {needRefresh && (

@@ -99,7 +99,7 @@ export function BottomNav() {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex flex-col items-center gap-0.5 py-2 text-[10px] font-semibold transition-colors ${isActive || pokedexActive(item.to) ? 'text-accent' : 'text-muted hover:text-fg'}`
+                `flex flex-col items-center gap-0.5 py-2 text-[10px] font-semibold transition-colors ${isActive || pokedexActive(item.to) ? 'text-accent-text' : 'text-muted hover:text-fg'}`
               }
             >
               <svg viewBox="0 0 24 24" className="size-6" aria-hidden>

@@ -399,7 +399,7 @@ function Done({ results, record, byId, onReplay, onSetup, daily }: { results: Re
   useEffect(() => ref.current?.focus(), []);
   return (
     <section aria-labelledby="quiz-done" className="glass mt-6 rounded-3xl p-5 sm:p-6">
-      {daily && <p className="text-sm font-bold tracking-wide text-accent uppercase">{t('quiz.daily.title')}</p>}
+      {daily && <p className="text-sm font-bold tracking-wide text-accent-text uppercase">{t('quiz.daily.title')}</p>}
       <h2 id="quiz-done" ref={ref} tabIndex={-1} className="text-2xl font-black outline-none">
         {t('quiz.final', { score, max })}
       </h2>
