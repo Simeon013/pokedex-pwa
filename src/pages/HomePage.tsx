@@ -186,6 +186,13 @@ export default function HomePage() {
             </svg>
           </div>
         </Tile>
+        <Tile to="/damage" title={t('damage.title')} text={t('home.damageText')} delay={0.19}>
+          <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-orange-500/15 text-orange-600 dark:text-orange-400">
+            <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+            </svg>
+          </div>
+        </Tile>
         <Tile to="/settings" title={t('nav.settings')} text={t('home.settingsText')} delay={0.2}>
           <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-fg/10 text-fg">
             <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>

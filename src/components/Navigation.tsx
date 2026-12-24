@@ -41,6 +41,12 @@ export const NAV_ITEMS: Array<{ to: string; key: MessageKey; end?: boolean; icon
     icon: <path {...stroke} d="M9.1 9a3 3 0 1 1 4.2 2.7c-.8.4-1.3 1.2-1.3 2.1V15M12 18.5v.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z" />,
   },
   {
+    to: '/damage',
+    key: 'nav.damage',
+    desktopOnly: true,
+    icon: <path {...stroke} d="M13 2 4 14h7l-1 8 9-12h-7z" />,
+  },
+  {
     to: '/compare',
     key: 'nav.compare',
     icon: (

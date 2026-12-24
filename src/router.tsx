@@ -19,6 +19,7 @@ export const router = createBrowserRouter(
         { path: 'collection', lazy: page(() => import('./pages/CollectionPage')) },
         { path: 'team', lazy: page(() => import('./pages/TeamPage')) },
         { path: 'quiz', lazy: page(() => import('./pages/QuizPage')) },
+        { path: 'damage', lazy: page(() => import('./pages/DamagePage')) },
         { path: 'compare', lazy: page(() => import('./pages/ComparePage')) },
         { path: 'settings', lazy: page(() => import('./pages/SettingsPage')) },
         { path: 'present/:id', lazy: page(() => import('./pages/PresentPage')) },

@@ -22,6 +22,7 @@ const PAGES = [
   ['collection', 'Ma collection'],
   ['team', 'Équipes'],
   ['quiz', 'Quel est ce Pokémon ?'],
+  ['damage', 'Calculateur de dégâts'],
   ['compare', 'Comparer'],
   ['settings', 'Réglages'],
 ];
