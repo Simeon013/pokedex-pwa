@@ -66,6 +66,12 @@ async function main() {
           // Décodage synchrone : l'image de l'instantané est peinte dès son arrivée.
           img.removeAttribute('decoding');
         });
+        // Apparition en cascade des cartes : pas dans un instantané (elle part d'une opacité nulle,
+        // et une image peinte invisible ne compte pas comme affichage principal, LCP).
+        root.querySelectorAll('.card-appear').forEach((el) => {
+          el.classList.remove('card-appear');
+          el.style.removeProperty('animation-delay');
+        });
         // Grille virtualisée : positions calculées en JS pour une largeur donnée → grille CSS adaptative.
         const list = root.querySelector('[role=list]');
         if (list) {

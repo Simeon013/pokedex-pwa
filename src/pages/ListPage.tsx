@@ -25,6 +25,7 @@ import { useIndexStore } from '@/store/pokedexIndex';
 import { useSettings } from '@/store/settings';
 import { useShallow } from 'zustand/react/shallow';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { hasShell } from '@/shell';
 
 /**
  * Les cartes montées dans cette fenêtre après l'affichage de la liste apparaissent en cascade.
@@ -66,9 +67,18 @@ export default function ListPage() {
   );
   const learnPending = allowed === 'loading';
 
-  const shownAt = useRef(0);
+  // Arrivée depuis l'instantané pré-rendu : les cartes sont déjà à l'écran, pas de cascade
+  // (un fondu les ferait « réapparaître » et retarderait l'affichage principal mesuré, LCP).
+  const shownAt = useRef(hasShell() ? -Infinity : 0);
+  const firstReady = useRef(true);
   useEffect(() => {
-    if (status === 'ready') shownAt.current = performance.now();
+    if (status !== 'ready') return;
+    if (firstReady.current && shownAt.current === -Infinity) {
+      firstReady.current = false;
+      return;
+    }
+    firstReady.current = false;
+    shownAt.current = performance.now();
   }, [status, deferredFilters]);
 
   const renderItem = useCallback(
