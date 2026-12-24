@@ -246,10 +246,14 @@ export default function DamagePage() {
 
   const [table, setTable] = useState<MovesTable | null>(null);
   const [extras, setExtras] = useState<AbilitiesItemsTable | null>(null);
+  // Tables d'attaques et d'objets (~530 Ko) : chargées seulement une fois un Pokémon choisi,
+  // pour ne pas ralentir l'affichage initial de la page.
+  const needed = !!(attacker || defender);
   useEffect(() => {
+    if (!needed) return;
     loadMovesTable().then(setTable, () => {});
     loadAbilitiesItems().then(setExtras, () => {});
-  }, []);
+  }, [needed]);
 
   const learnset = useResource<Learnset>(attacker ? `learnset:${attacker.id}` : null, (o) => loadLearnset(attacker!.id, o));
   const moves = useMemo(() => {
