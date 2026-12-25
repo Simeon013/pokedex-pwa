@@ -18,6 +18,7 @@ export interface FiltersStore extends FilterState {
   setFlag: (key: 'onlyFavorites' | 'onlyShinyFound' | 'onlyCaught' | 'onlySeen' | 'includeForms', value: boolean) => void;
   setMove: (slug: string | null) => void;
   setAbility: (slug: string | null) => void;
+  setDex: (slug: string | null) => void;
   setSort: (sort: SortKey, dir?: SortDir) => void;
   setDir: (dir: SortDir) => void;
   reset: () => void;
@@ -34,13 +35,15 @@ export const useFilters = create<FiltersStore>()((set) => ({
   setFlag: (key, value) => set({ [key]: value }),
   setMove: (move) => set({ move }),
   setAbility: (ability) => set({ ability }),
+  setDex: (dex) => set({ dex }),
   setSort: (sort, dir) => set((s) => ({ sort, dir: dir ?? (sort === 'id' || sort === 'name' ? 'asc' : s.sort === sort ? s.dir : 'desc') })),
   setDir: (dir) => set({ dir }),
-  reset: () => set({ ...DEFAULT_FILTERS }),
+  // Le Pokédex choisi est une vue, pas un filtre : il reste en place.
+  reset: () => set((s) => ({ ...DEFAULT_FILTERS, dex: s.dex })),
 }));
 
 /** Extrait l'état pur (sans les actions) pour `applyFilters`. */
 export function selectFilterState(s: FiltersStore): FilterState {
-  const { query, types, typeMode, generations, regions, rarity, onlyFavorites, onlyShinyFound, onlyCaught, onlySeen, includeForms, move, ability, sort, dir } = s;
-  return { query, types, typeMode, generations, regions, rarity, onlyFavorites, onlyShinyFound, onlyCaught, onlySeen, includeForms, move, ability, sort, dir };
+  const { query, types, typeMode, generations, regions, rarity, onlyFavorites, onlyShinyFound, onlyCaught, onlySeen, includeForms, move, ability, dex, sort, dir } = s;
+  return { query, types, typeMode, generations, regions, rarity, onlyFavorites, onlyShinyFound, onlyCaught, onlySeen, includeForms, move, ability, dex, sort, dir };
 }

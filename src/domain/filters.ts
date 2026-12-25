@@ -25,6 +25,8 @@ export interface FilterState {
   /** Recherche inversée : attaque apprise, talent possible (slugs PokeAPI). */
   move: string | null;
   ability: string | null;
+  /** Pokédex régional affiché (slug PokeAPI), null pour le national. */
+  dex: string | null;
   sort: SortKey;
   dir: SortDir;
 }
@@ -43,6 +45,7 @@ export const DEFAULT_FILTERS: FilterState = {
   includeForms: false,
   move: null,
   ability: null,
+  dex: null,
   sort: 'id',
   dir: 'asc',
 };
@@ -152,19 +155,25 @@ export function matchesFilters(e: IndexEntry, f: FilterState, c: CollectionSets,
   return true;
 }
 
-function sortValue(e: IndexEntry, key: SortKey): number {
-  if (key === 'id') return e.speciesId * 100_000 + e.id;
+/** Pokédex régional : n° de chaque espèce, et région des formes à montrer à la place des formes habituelles. */
+export interface DexContext {
+  numbers: ReadonlyMap<number, number>;
+  formRegion?: string;
+}
+
+function sortValue(e: IndexEntry, key: SortKey, dex: DexContext | null = null): number {
+  if (key === 'id') return (dex?.numbers.get(e.speciesId) ?? e.speciesId) * 100_000 + e.id;
   if (key === 'total') return statTotal(e.stats);
   if (key === 'name') return 0;
   return e.stats[STAT_KEYS.indexOf(key)] ?? 0;
 }
 
-export function compareEntries(a: IndexEntry, b: IndexEntry, key: SortKey, dir: SortDir, lang: Lang): number {
+export function compareEntries(a: IndexEntry, b: IndexEntry, key: SortKey, dir: SortDir, lang: Lang, dex: DexContext | null = null): number {
   let r: number;
   if (key === 'name') {
     r = displayName(a, lang).localeCompare(displayName(b, lang), lang);
   } else {
-    r = sortValue(a, key) - sortValue(b, key);
+    r = sortValue(a, key, dex) - sortValue(b, key, dex);
   }
   if (r === 0) r = a.speciesId - b.speciesId || a.id - b.id;
   return dir === 'asc' ? r : -r;
@@ -174,10 +183,26 @@ export function compareEntries(a: IndexEntry, b: IndexEntry, key: SortKey, dir: 
  * Applique recherche + filtres + tri. Avec une recherche, les meilleurs scores
  * passent devant, puis l'ordre demandé départage.
  */
-export function applyFilters(entries: readonly IndexEntry[], f: FilterState, c: CollectionSets, lang: Lang, allowed: ReadonlySet<number> | null = null): IndexEntry[] {
+export function applyFilters(entries: readonly IndexEntry[], f: FilterState, c: CollectionSets, lang: Lang, allowed: ReadonlySet<number> | null = null, dex: DexContext | null = null): IndexEntry[] {
   const query = f.query.trim();
   const scored: Array<{ e: IndexEntry; s: number }> = [];
+  // Pokédex régional : la forme de la région (Raichu d'Alola) remplace la forme habituelle.
+  // Une seule carte par numéro : la première forme de la région (Rattatac d'Alola, pas sa forme dominante).
+  const regionalForm = new Map<number, number>();
+  if (dex?.formRegion)
+    for (const e of entries)
+      if (e.formKind === 'regional' && e.formRegion === dex.formRegion && dex.numbers.has(e.speciesId) && e.id < (regionalForm.get(e.speciesId) ?? Infinity)) regionalForm.set(e.speciesId, e.id);
   for (const e of entries) {
+    if (dex) {
+      if (!dex.numbers.has(e.speciesId)) continue;
+      if (!f.includeForms && !query) {
+        const form = regionalForm.get(e.speciesId);
+        if (form !== undefined ? e.id !== form : !e.isDefault) continue;
+        if (!matchesFilters(e, { ...f, includeForms: true }, c, allowed)) continue;
+        scored.push({ e, s: 0 });
+        continue;
+      }
+    }
     // Une recherche inclut les formes alternatives même si elles sont masquées par défaut.
     if (!matchesFilters(e, query ? { ...f, includeForms: true } : f, c, allowed)) continue;
     if (query) {
@@ -190,7 +215,7 @@ export function applyFilters(entries: readonly IndexEntry[], f: FilterState, c: 
       scored.push({ e, s: 0 });
     }
   }
-  scored.sort((x, y) => x.s - y.s || compareEntries(x.e, y.e, f.sort, f.dir, lang));
+  scored.sort((x, y) => x.s - y.s || compareEntries(x.e, y.e, f.sort, f.dir, lang, dex));
   return scored.map((x) => x.e);
 }
 

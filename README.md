@@ -37,7 +37,7 @@ npm run build:index  # régénère public/data/ (index, noms traduits, attaques,
 | Route | Contenu |
 | --- | --- |
 | `/` | Accueil : Pokémon du jour (le même pour tous ce jour-là), raccourcis, aperçu de la collection. |
-| `/pokedex` | Liste virtualisée, recherche, filtres, tri. **Recherche inversée** : « apprend l'attaque » (ex. Séisme) et « peut avoir le talent » (ex. Lévitation), combinables avec les autres filtres ; liens « Qui d'autre… ? » depuis les attaques et talents d'une fiche. |
+| `/pokedex` | Liste virtualisée, recherche, filtres, tri. **Recherche inversée** : « apprend l'attaque » (ex. Séisme) et « peut avoir le talent » (ex. Lévitation), combinables avec les autres filtres ; liens « Qui d'autre… ? » depuis les attaques et talents d'une fiche. **Pokédex régionaux** : menu « Pokédex » (Kanto à Paldea, extensions d'Épée/Bouclier et d'Écarlate/Violet, Hisui, Illumis) ; ordre et numéros du jeu, forme régionale à la place de la forme habituelle (Raichu d'Alola…), lien direct `/pokedex?dex=paldea`. |
 | `/pokemon/:id` | Fiche complète, dont l'**arbre d'évolution** (conditions avec icônes et image des objets, branches, choix des formes régionales : Raichu d'Alola, Typhlosion de Hisui… ; au clic, l'image vole jusqu'à la fiche suivante) et les **attaques** apprises par jeu (niveau, CT, œuf, maître, autres : type, catégorie, puissance, précision, PP, description), tableau triable ; boutons Vu / Capturé / Shiny obtenu, favori, lien « Comparer ». |
 | `/collection` | Anneaux de complétion, progression par région, listes, export / import JSON. |
 | `/team` | **Équipes** : 6 Pokémon avec talent, objet tenu et 4 attaques chacun (parmi celles qu'il peut apprendre), plusieurs équipes enregistrées, ordre modifiable. Analyse : faiblesses communes, tableau défensif type × membre, couverture offensive d'après les attaques choisies. Talents et objets qui changent les dégâts pris en compte (Lévitation, Absorb Eau, Filtre, Garde Mystik, Ballon, baies anti-type…, marqués d'un point orange). Partage par lien (`/team?t=25:thunderbolt.surf:static:light-ball,6&n=Kanto`) avec import. Bouton « Ajouter à l'équipe » sur chaque fiche. |
@@ -170,6 +170,9 @@ servir `index.html` pour toutes les routes (application monopage).
 
 ## Limites connues
 
+- **Pokédex régionaux** : un Pokédex par jeu (la version la plus récente quand une région en a
+  plusieurs : Johto d'Or HeartGold, Unys de Noir 2…) ; une seule carte par numéro (Tauros de
+  Paldea : la race Combative). Données figées à la construction (`npx tsx scripts/build-index.ts --dexes`).
 - **Calculateur de dégâts** : attaques à puissance variable (Gyroballe, Nœud Herbe…) et coups
   multiples comptés comme un seul coup, ou absents ; terrains, Téracristal, objets et talents qui
   dépendent du déroulé du combat non pris en compte. Les IV sont fixés à 31.

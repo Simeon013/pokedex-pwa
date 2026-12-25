@@ -508,6 +508,12 @@ export const en: Messages = {
     whoElseMove: 'Who else learns {name}?',
     whoElseAbility: 'Who else has {name}?',
   },
+  dex: {
+    label: 'Pokédex',
+    choose: 'Pokédex shown',
+    national: 'National',
+    error: 'Could not load the regional Pokédex lists.',
+  },
   damage: {
     title: 'Damage calculator',
     intro: 'How much HP does a move take off? Game formula (Generation 9), with all 16 possible rolls.',

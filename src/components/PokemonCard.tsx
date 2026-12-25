@@ -24,9 +24,11 @@ interface Props {
   shiny?: boolean;
   /** Cartes du haut de la liste : image chargée tout de suite, en priorité (LCP). */
   priority?: boolean;
+  /** Numéro dans un Pokédex régional, affiché à la place du numéro national. */
+  dexNumber?: number;
 }
 
-export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay, reducedMotion, shiny = false, priority = false }: Props) {
+export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay, reducedMotion, shiny = false, priority = false, dexNumber }: Props) {
   const t = useT();
   const name = displayName(entry, lang);
   const primary = TYPE_COLORS[entry.types[0] ?? 'normal'];
@@ -57,7 +59,7 @@ export const PokemonCard = memo(function PokemonCard({ entry, lang, appearDelay,
         style={{ ['--card-glow' as string]: primary.glow }}
       >
         <div className="flex items-start justify-between">
-          <span className="font-mono text-xs font-semibold text-muted tabular-nums">{formatDexNumber(entry.speciesId)}</span>
+          <span className="font-mono text-xs font-semibold text-muted tabular-nums">{dexNumber !== undefined ? `#${String(dexNumber).padStart(3, '0')}` : formatDexNumber(entry.speciesId)}</span>
           <FavoriteButton id={entry.id} name={name} className="z-10 -mt-1.5 -mr-1.5" />
         </div>
 

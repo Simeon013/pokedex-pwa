@@ -70,3 +70,21 @@ describe('suggest et score', () => {
     expect(activeFilterCount({ ...DEFAULT_FILTERS, types: ['fire'], onlyFavorites: true, rarity: 'baby' })).toBe(3);
   });
 });
+
+describe('Pokédex régional', () => {
+  const dexRun = (numbers: Array<[number, number]>, f: Partial<FilterState> = {}, formRegion?: string) =>
+    applyFilters(SAMPLE, { ...DEFAULT_FILTERS, ...f }, EMPTY_COLLECTION, 'fr', null, { numbers: new Map(numbers), formRegion }).map((e) => e.slug);
+
+  it('garde les espèces du Pokédex, dans son ordre', () => {
+    expect(dexRun([[172, 1], [25, 2], [445, 3]])).toEqual(['pichu', 'pikachu', 'garchomp']);
+    expect(dexRun([[172, 1], [25, 2], [445, 3]], { sort: 'id', dir: 'desc' })).toEqual(['garchomp', 'pikachu', 'pichu']);
+  });
+  it('montre la forme de la région à la place de la forme habituelle', () => {
+    expect(dexRun([[25, 1], [37, 2]], {}, 'alola')).toEqual(['pikachu', 'vulpix-alola']);
+    // Sans région associée, la forme d'Alola reste masquée.
+    expect(dexRun([[25, 1], [37, 2]])).toEqual(['pikachu']);
+  });
+  it('les autres filtres s’appliquent toujours', () => {
+    expect(dexRun([[172, 1], [25, 2], [445, 3]], { types: ['electric'] })).toEqual(['pichu', 'pikachu']);
+  });
+});

@@ -313,3 +313,9 @@ export interface LocalizedResource {
   name: string;
   names: Name[];
 }
+
+export interface Pokedex {
+  name: string;
+  is_main_series: boolean;
+  pokemon_entries: Array<{ entry_number: number; pokemon_species: NamedAPIResource }>;
+}

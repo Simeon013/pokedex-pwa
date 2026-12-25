@@ -506,6 +506,12 @@ export const fr = {
     whoElseMove: 'Qui d’autre apprend {name} ?',
     whoElseAbility: 'Qui d’autre a {name} ?',
   },
+  dex: {
+    label: 'Pokédex',
+    choose: 'Pokédex affiché',
+    national: 'National',
+    error: 'Impossible de charger les Pokédex régionaux.',
+  },
   damage: {
     title: 'Calculateur de dégâts',
     intro: 'Combien de PV une attaque enlève-t-elle ? Formule des jeux (9ᵉ génération), avec les 16 tirages possibles.',

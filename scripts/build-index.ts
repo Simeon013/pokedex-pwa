@@ -23,6 +23,7 @@ import { ITEM_CATEGORIES, type AbilitiesItemsTable, type AbilityData } from '../
 import { versionGroupName, type MoveInfo, type MovesTable } from '../src/domain/moves.ts';
 import { STATIC_NAME_KINDS } from '../src/domain/staticNames.ts';
 import { encodeIds, idFromUrl, type LearnersFile } from '../src/domain/learners.ts';
+import { DEXES, type DexesFile } from '../src/domain/regionalDex.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const cacheDir = join(root, '.cache', 'pokeapi');
@@ -31,6 +32,7 @@ const namesFile = join(root, 'public', 'data', 'names.json');
 const movesFile = join(root, 'public', 'data', 'moves.json');
 const abilitiesItemsFile = join(root, 'public', 'data', 'abilities-items.json');
 const learnersFile = join(root, 'public', 'data', 'learners.json');
+const dexesFile = join(root, 'public', 'data', 'dexes.json');
 const force = process.argv.includes('--force');
 
 if (process.env.HTTPS_PROXY || process.env.https_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
@@ -245,7 +247,24 @@ async function buildLearners() {
   console.log(`✔ ${Object.keys(moves).length} attaques, ${Object.keys(abilities).length} talents → public/data/learners.json (${(json.length / 1024).toFixed(0)} Ko)`);
 }
 
-const only = process.argv.includes('--abilities-items') ? buildAbilitiesItems : process.argv.includes('--learners') ? buildLearners : null;
+async function buildDexes() {
+  const out: DexesFile = {};
+  for (const d of DEXES) {
+    const dex = await pokeapi.pokedex(d.slug);
+    const entries = [...dex.pokemon_entries].sort((a, b) => a.entry_number - b.entry_number);
+    // Numéros consécutifs à partir du premier (0 pour Victini dans Unys, 1 ailleurs).
+    const start = entries[0]?.entry_number ?? 1;
+    entries.forEach((e, i) => {
+      if (e.entry_number !== start + i) console.warn(`⚠ ${d.slug} : n° ${e.entry_number} à la position ${i + 1}`);
+    });
+    out[d.slug] = { start, ids: entries.map((e) => Number(/\/pokemon-species\/(\d+)\/?$/.exec(e.pokemon_species.url)?.[1] ?? 0)).filter((id) => id > 0) };
+  }
+  const json = JSON.stringify(out);
+  await writeFile(dexesFile, json);
+  console.log(`✔ ${DEXES.length} Pokédex régionaux → public/data/dexes.json (${(json.length / 1024).toFixed(0)} Ko)`);
+}
+
+const only = process.argv.includes('--dexes') ? buildDexes : process.argv.includes('--abilities-items') ? buildAbilitiesItems : process.argv.includes('--learners') ? buildLearners : null;
 (only ? Promise.resolve().then(only) : main()
   .then(buildNames)
   .then(buildMoves)

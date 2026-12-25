@@ -6,6 +6,7 @@ import type { AbilitiesItemsTable } from '@/domain/abilitiesItems';
 import { getOrFetch, type CacheOptions } from '@/db/cache';
 import { buildEvolutionTree } from '@/domain/evolution';
 import { toLearnset, type Learnset, type MovesTable } from '@/domain/moves';
+import type { DexesFile } from '@/domain/regionalDex';
 import type { EncounterGroup, EvolutionNode, IndexEntry, Lang, LocalizedNames, PokedexIndex, PokemonDetail } from '@/domain/models';
 import { buildIndex, INDEX_VERSION, type BuildProgress } from './indexBuilder';
 import { groupEncounters, localizedNames, toPokemonDetail } from './normalize';
@@ -132,6 +133,17 @@ export function loadLearners(): Promise<LearnersFile> {
   });
   learners.catch(() => (learners = null));
   return learners;
+}
+
+let dexes: Promise<DexesFile> | null = null;
+/** Pokédex régionaux embarqués (16 Ko), chargés à la première sélection d'un Pokédex. */
+export function loadDexes(): Promise<DexesFile> {
+  dexes ??= fetch(`${import.meta.env.BASE_URL}data/dexes.json`).then((r) => {
+    if (!r.ok) throw new ApiError('http', 'data/dexes.json', r.status);
+    return r.json() as Promise<DexesFile>;
+  });
+  dexes.catch(() => (dexes = null));
+  return dexes;
 }
 
 /** Précharge les fiches voisines (navigation ← →) sans bloquer. */

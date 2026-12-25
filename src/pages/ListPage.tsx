@@ -13,7 +13,9 @@ import { Chip } from '@/components/ui/Chip';
 import { ArrowUpDownIcon, FilterIcon } from '@/components/ui/Icons';
 import { IconButton } from '@/components/ui/IconButton';
 import { VirtualGrid } from '@/components/VirtualGrid';
-import { activeFilterCount, applyFilters, type SortKey } from '@/domain/filters';
+import { loadDexes } from '@/api/queries';
+import { activeFilterCount, applyFilters, type DexContext, type SortKey } from '@/domain/filters';
+import { DEXES, dexFormRegion, dexGames, dexInfo, dexLabel, dexNumbers, type DexesFile } from '@/domain/regionalDex';
 import { TYPE_NAMES, type IndexEntry } from '@/domain/models';
 import { TYPE_COLORS } from '@/domain/typeChart';
 import { useOnline } from '@/hooks/useOnline';
@@ -32,6 +34,48 @@ import { hasShell } from '@/shell';
  * Au défilement, pas d'animation : animer chaque carte qui entre coûtait des images (saccades).
  */
 const CASCADE_WINDOW_MS = 900;
+
+/** Pokédex régional choisi : numéros chargés à la demande (null = national). */
+function useDexContext(slug: string | null): DexContext | null | 'loading' | 'error' {
+  const [file, setFile] = useState<DexesFile | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!slug || file) return;
+    setFailed(false);
+    loadDexes().then(setFile, () => setFailed(true));
+  }, [slug, file]);
+  return useMemo(() => {
+    if (!slug) return null;
+    if (failed) return 'error';
+    const dex = file?.[slug];
+    if (!file) return 'loading';
+    if (!dex) return null;
+    return { numbers: dexNumbers(dex), formRegion: dexFormRegion(slug) };
+  }, [slug, file, failed]);
+}
+
+function DexSelect({ value, onChange }: { value: string | null; onChange: (slug: string | null) => void }) {
+  const t = useT();
+  const lang = useLang();
+  return (
+    <label className="flex items-center gap-1.5 text-xs font-medium text-muted">
+      <span aria-hidden>{t('dex.label')}</span>
+      <select
+        value={value ?? ''}
+        aria-label={t('dex.choose')}
+        onChange={(e) => onChange(e.target.value || null)}
+        className="h-7 max-w-[11rem] cursor-pointer rounded-lg border border-line bg-surface px-1.5 text-xs font-bold text-fg"
+      >
+        <option value="">{t('dex.national')}</option>
+        {DEXES.map((d) => (
+          <option key={d.slug} value={d.slug}>
+            {dexLabel(d, lang)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 export default function ListPage() {
   const t = useT();
@@ -54,6 +98,13 @@ export default function ListPage() {
     useFilters.setState({ move: move && /^[a-z0-9-]{1,40}$/.test(move) ? move : null, ability: ability && /^[a-z0-9-]{1,40}$/.test(ability) ? ability : null });
     setParams({}, { replace: true });
   }, [params, reset, setParams]);
+  // Lien direct vers un Pokédex régional : /pokedex?dex=paldea.
+  useEffect(() => {
+    const dex = params.get('dex');
+    if (dex === null) return;
+    useFilters.setState({ dex: dexInfo(dex) ? dex : null });
+    setParams({}, { replace: true });
+  }, [params, setParams]);
   const collection = useCollectionSets();
   const [panelOpen, setPanelOpen] = useState(false);
   const closePanel = useCallback(() => setPanelOpen(false), []);
@@ -61,11 +112,14 @@ export default function ListPage() {
   // Le filtrage (1 351 entrées) est rapide, mais on le rend interruptible pour garder la saisie fluide.
   const deferredFilters = useDeferredValue(filters);
   const allowed = useAllowedIds(deferredFilters.move, deferredFilters.ability);
+  const dex = useDexContext(deferredFilters.dex);
+  const dexReady = dex !== 'loading' && dex !== 'error';
   const results = useMemo(
-    () => (index && allowed !== 'loading' && allowed !== 'error' ? applyFilters(index.entries, deferredFilters, collection, lang, allowed) : []),
-    [index, deferredFilters, collection, lang, allowed],
+    () => (index && allowed !== 'loading' && allowed !== 'error' && dexReady ? applyFilters(index.entries, deferredFilters, collection, lang, allowed, dex) : []),
+    [index, deferredFilters, collection, lang, allowed, dex, dexReady],
   );
-  const learnPending = allowed === 'loading';
+  const learnPending = allowed === 'loading' || dex === 'loading';
+  const dexNums = dexReady && dex ? dex.numbers : null;
 
   // Arrivée depuis l'instantané pré-rendu : les cartes sont déjà à l'écran, pas de cascade
   // (un fondu les ferait « réapparaître » et retarderait l'affichage principal mesuré, LCP).
@@ -85,10 +139,10 @@ export default function ListPage() {
     (entry: IndexEntry, i: number) => {
       const inCascade = performance.now() - shownAt.current < CASCADE_WINDOW_MS;
       return (
-        <PokemonCard entry={entry} lang={lang} reducedMotion={reduced} shiny={shiny} priority={i < 6} appearDelay={inCascade ? Math.min(i, 24) * 0.03 : null} />
+        <PokemonCard entry={entry} lang={lang} reducedMotion={reduced} shiny={shiny} priority={i < 6} appearDelay={inCascade ? Math.min(i, 24) * 0.03 : null} dexNumber={dexNums?.get(entry.speciesId)} />
       );
     },
-    [lang, reduced, shiny],
+    [lang, reduced, shiny, dexNums],
   );
 
   const count = activeFilterCount(filters);
@@ -143,12 +197,18 @@ export default function ListPage() {
           </IconButton>
         </div>
         <LearnChips />
-        {status === 'ready' && !learnPending && (
-          // Titre de niveau 2 : les cartes (h3) suivent une hiérarchie continue.
-          <h2 className="mt-2 text-xs font-medium text-muted" aria-live="polite">
-            {results.length === 1 ? t('list.resultsOne') : t('list.results', { count: formatNumber(results.length, lang) })}
-          </h2>
-        )}
+        <div className="mt-2 flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          {status === 'ready' && !learnPending ? (
+            // Titre de niveau 2 : les cartes (h3) suivent une hiérarchie continue.
+            <h2 className="text-xs font-medium text-muted" aria-live="polite">
+              {results.length === 1 ? t('list.resultsOne') : t('list.results', { count: formatNumber(results.length, lang) })}
+              {dexInfo(filters.dex) && <span> · {dexGames(dexInfo(filters.dex)!, lang)}</span>}
+            </h2>
+          ) : (
+            <span />
+          )}
+          <DexSelect value={filters.dex} onChange={(slug) => useFilters.getState().setDex(slug)} />
+        </div>
       </div>
       </div>
 
@@ -177,9 +237,11 @@ export default function ListPage() {
         </p>
       )}
 
+      {status === 'ready' && dex === 'error' && <ErrorState message={t('dex.error')} offline={!online} onRetry={() => location.reload()} />}
+
       {status === 'ready' && allowed === 'error' && <ErrorState message={t('learn.error')} offline={!online} onRetry={() => location.reload()} />}
 
-      {status === 'ready' && !learnPending && allowed !== 'error' && results.length === 0 && (
+      {status === 'ready' && !learnPending && allowed !== 'error' && dex !== 'error' && results.length === 0 && (
         <m.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="glass mx-auto my-12 max-w-md rounded-3xl p-8 text-center">
           <p className="text-4xl" aria-hidden>
             🔍

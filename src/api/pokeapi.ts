@@ -15,6 +15,7 @@ import type {
   Ability,
   EvolutionChain,
   Item,
+  Pokedex,
   ItemCategory,
   LocalizedResource,
   LocationAreaEncounter,
@@ -224,6 +225,7 @@ export const pokeapi = {
   move: (id: Ref, o?: FetchOptions) => fetchJson<Move>(`move/${id}`, o),
   versionGroup: (id: Ref, o?: FetchOptions) => fetchJson<VersionGroup>(`version-group/${id}`, o),
   item: (id: Ref, o?: FetchOptions) => fetchJson<Item>(`item/${id}`, o),
+  pokedex: (id: Ref, o?: FetchOptions) => fetchJson<Pokedex>(`pokedex/${id}`, o),
   itemCategory: (id: Ref, o?: FetchOptions) => fetchJson<ItemCategory>(`item-category/${id}`, o),
   /** Ressource exposant des `names` traduits : item, version, egg-group, location-area, location… */
   localized: (kind: LocalizedKind, id: Ref, o?: FetchOptions) => fetchJson<LocalizedResource>(`${kind}/${id}`, o),
