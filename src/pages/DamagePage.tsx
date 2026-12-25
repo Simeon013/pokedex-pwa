@@ -20,6 +20,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useResource } from '@/hooks/useResource';
 import { formatDexNumber, useLang, useT, type MessageKey } from '@/i18n';
 import { useIndexStore } from '@/store/pokedexIndex';
+import { useTeams } from '@/store/teams';
 
 const STAT_KEYS = ['hp', 'attack', 'defense', 'special-attack', 'special-defense', 'speed'] as const;
 const WEATHERS: Weather[] = ['none', 'sun', 'rain', 'sand', 'snow'];
@@ -71,6 +72,7 @@ function SidePanel({
   onChange,
   extras,
   statIndexes,
+  top,
   children,
 }: {
   role: 'attacker' | 'defender';
@@ -81,6 +83,8 @@ function SidePanel({
   extras: AbilitiesItemsTable | null;
   /** Statistiques réglables dans les options avancées. */
   statIndexes: number[];
+  /** Affiché sous le titre, avec ou sans Pokémon choisi. */
+  top?: ReactNode;
   children?: ReactNode;
 }) {
   const t = useT();
@@ -115,6 +119,7 @@ function SidePanel({
       <h2 id={`${id}-title`} className="text-sm font-bold tracking-wide text-muted uppercase">
         {t(`damage.${role}`)}
       </h2>
+      {top}
       {entry ? (
         <div className="flex items-center gap-3">
           <PokemonImage id={entry.id} alt="" size={80} className="size-20 shrink-0" />
@@ -238,8 +243,13 @@ export default function DamagePage() {
   const defender = byId.get(Number(params.get('d')));
   const moveSlug = params.get('m') ?? '';
 
-  const [aSet, setASet] = useState(freshSide);
-  const [dSet, setDSet] = useState(freshSide);
+  // Talent et objet de départ lus dans l'URL (liens depuis une équipe), puis gérés ici.
+  const [aSet, setASet] = useState<SideSettings>(() => ({ ...freshSide(), ability: params.get('aab') ?? undefined, item: params.get('ait') ?? undefined }));
+  const [dSet, setDSet] = useState<SideSettings>(() => ({ ...freshSide(), ability: params.get('dab') ?? undefined, item: params.get('dit') ?? undefined }));
+  /** Attaques d'un membre d'équipe (classement limité à celles-ci, sauf « toutes »). */
+  const teamMoves = useMemo(() => (params.get('am') ?? '').split('.').filter(Boolean), [params]);
+  const [showAll, setShowAll] = useState(false);
+  const teams = useTeams((s) => s.teams);
   const [weather, setWeather] = useState<Weather>('none');
   const [screen, setScreen] = useState(false);
   const [critical, setCritical] = useState(false);
@@ -274,7 +284,8 @@ export default function DamagePage() {
         const next = new URLSearchParams(p);
         if (value) next.set(key, value);
         else next.delete(key);
-        if (key === 'a') next.delete('m');
+        if (key === 'a') for (const k of ['m', 'am', 'aab', 'ait']) next.delete(k);
+        if (key === 'd') for (const k of ['dab', 'dit']) next.delete(k);
         return next;
       },
       { replace: true },
@@ -293,7 +304,7 @@ export default function DamagePage() {
         else next.delete('a');
         if (a) next.set('d', a);
         else next.delete('d');
-        next.delete('m');
+        for (const k of ['m', 'am', 'aab', 'ait', 'dab', 'dit']) next.delete(k);
         return next;
       },
       { replace: true },
@@ -302,6 +313,40 @@ export default function DamagePage() {
     setDSet(aSet);
   };
 
+  const pickMember = (value: string) => {
+    const [ti, mi] = value.split(':').map(Number);
+    const member = teams[ti!]?.members[mi!];
+    if (!member) return;
+    setASet({ ...freshSide(), ability: member.ability, item: member.item });
+    setShowAll(false);
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        next.set('a', String(member.id));
+        for (const k of ['aab', 'ait']) next.delete(k);
+        if (member.moves.length) next.set('am', member.moves.join('.'));
+        else next.delete('am');
+        if (member.moves[0]) next.set('m', member.moves[0]);
+        else next.delete('m');
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  // Classement : dégâts de chaque attaque contre ce défenseur, la plus forte d'abord.
+  const ranking = useMemo(() => {
+    if (!attacker || !defender || !moves.length) return [];
+    const pool = teamMoves.length && !showAll ? moves.filter((m) => teamMoves.includes(m.slug)) : moves;
+    return pool
+      .map((m) => {
+        const r = calculateDamage(toInput(attacker, aSet), toInput(defender, dSet), { slug: m.slug, type: m.info.type, damageClass: m.info.damageClass, power: m.info.power ?? 0 }, { weather, screen, critical });
+        return { ...m, min: r.min, max: r.max, hp: r.defenderHp, ko: koChance(r.rolls, r.defenderHp) };
+      })
+      .sort((a, b) => b.max - a.max || b.min - a.min)
+      .slice(0, teamMoves.length && !showAll ? 4 : 8);
+  }, [attacker, defender, moves, teamMoves, showAll, aSet, dSet, weather, screen, critical]);
+
   const result = useMemo(() => {
     if (!attacker || !defender || !move) return null;
     const r = calculateDamage(toInput(attacker, aSet), toInput(defender, dSet), { slug: move.slug, type: move.info.type, damageClass: move.info.damageClass, power: move.info.power ?? 0 }, { weather, screen, critical });
@@ -309,9 +354,9 @@ export default function DamagePage() {
   }, [attacker, defender, move, aSet, dSet, weather, screen, critical]);
 
   const pct = (n: number) => (result ? Math.min(100, (n / result.defenderHp) * 100) : 0);
-  const koText = () => {
-    if (!result?.ko) return t('damage.noEffect');
-    const { hits, chance } = result.ko;
+  const koText = (ko: { hits: number; chance: number } | null | undefined = result?.ko) => {
+    if (!ko) return t('damage.noEffect');
+    const { hits, chance } = ko;
     if (hits > 4) return t('damage.many', { hits });
     if (chance >= 1) return hits === 1 ? t('damage.ko1') : t('damage.koN', { hits });
     const c = fmt(chance * 100, lang);
@@ -324,7 +369,31 @@ export default function DamagePage() {
       <p className="mt-1 text-muted">{t('damage.intro')}</p>
 
       <div className="mt-5 grid items-start gap-4 lg:grid-cols-[1fr_auto_1fr]">
-        <SidePanel role="attacker" entry={attacker} settings={aSet} onEntry={(e) => pickSide('a', e)} onChange={setASet} extras={extras} statIndexes={[1, 3]}>
+        <SidePanel role="attacker" entry={attacker} settings={aSet} onEntry={(e) => pickSide('a', e)} onChange={setASet} extras={extras} statIndexes={[1, 3]}
+          top={
+            teams.some((tm) => tm.members.length) ? (
+              <Labeled id={`${baseId}-team`} label={t('damage.fromTeam')}>
+                <select id={`${baseId}-team`} value="" onChange={(e) => e.target.value && pickMember(e.target.value)} className={field}>
+                  <option value="">{t('damage.fromTeamPlaceholder')}</option>
+                  {teams.map((tm, ti) =>
+                    tm.members.length ? (
+                      <optgroup key={tm.id} label={tm.name}>
+                        {tm.members.map((mb, mi) => {
+                          const e = byId.get(mb.id);
+                          return (
+                            <option key={`${mb.id}-${mi}`} value={`${ti}:${mi}`}>
+                              {e ? displayName(e, lang) : `#${mb.id}`}
+                            </option>
+                          );
+                        })}
+                      </optgroup>
+                    ) : null,
+                  )}
+                </select>
+              </Labeled>
+            ) : null
+          }
+        >
           <Labeled id={`${baseId}-move`} label={t('damage.move')}>
             <div className="flex min-w-0 items-center gap-2">
               {move && <DamageClassIcon value={move.info.damageClass} className="size-5 shrink-0" />}
@@ -415,6 +484,45 @@ export default function DamagePage() {
         )}
         <p className="mt-4 text-xs text-muted">{t('damage.limits')}</p>
       </section>
+
+      {ranking.length > 0 && defender && (
+        <section aria-labelledby={`${baseId}-ranking`} className="glass mt-4 rounded-3xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id={`${baseId}-ranking`} className="text-sm font-bold tracking-wide text-muted uppercase">
+              {teamMoves.length && !showAll ? t('damage.rankingTeam') : t('damage.ranking', { name: displayName(defender, lang) })}
+            </h2>
+            {teamMoves.length > 0 && (
+              <button type="button" onClick={() => setShowAll((v) => !v)} className="rounded-xl border border-line px-3 py-1.5 text-xs font-bold hover:bg-surface-2">
+                {showAll ? t('damage.showTeam') : t('damage.showAll')}
+              </button>
+            )}
+          </div>
+          <ol className="mt-3 grid gap-1.5">
+            {ranking.map((r) => {
+              const selected = r.slug === move?.slug;
+              return (
+                <li key={r.slug}>
+                  <button
+                    type="button"
+                    onClick={() => update('m', r.slug)}
+                    aria-pressed={selected}
+                    className={`grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 rounded-2xl px-3 py-2 text-left hover:bg-surface-2 ${selected ? 'bg-surface-2 ring-2 ring-accent' : ''}`}
+                  >
+                    <DamageClassIcon value={r.info.damageClass} className="size-5" />
+                    <span className="min-w-0">
+                      <span className="block truncate font-bold">{r.label}</span>
+                      <span className="block text-xs text-muted">{koText(r.ko)}</span>
+                    </span>
+                    <span className="text-right font-mono text-sm font-bold tabular-nums">
+                      {r.max === 0 ? '—' : `${fmt(Math.min(100, (r.min / r.hp) * 100), lang)}–${fmt(Math.min(100, (r.max / r.hp) * 100), lang)} %`}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
     </div>
   );
 }

@@ -215,6 +215,20 @@ export function MemberCard({ member, index, count, entry, table, extras, onMove,
           );
         })}
       </fieldset>
+      <Link
+        to={`/damage?${new URLSearchParams({
+          a: String(member.id),
+          ...(member.moves.length ? { am: member.moves.join('.'), m: member.moves[0]! } : {}),
+          ...(member.ability ? { aab: member.ability } : {}),
+          ...(member.item ? { ait: member.item } : {}),
+        })}`}
+        className="relative inline-flex items-center gap-1.5 self-start rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-bold hover:bg-surface-2"
+      >
+        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+        </svg>
+        {t('damage.calcThis')}
+      </Link>
     </li>
   );
 }

@@ -67,6 +67,15 @@ export function CollectionMarks({ id }: { id: number }) {
         </svg>
         {t('compare.compareThis')}
       </Link>
+      <Link
+        to={`/damage?a=${id}`}
+        className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-bold text-fg hover:bg-surface-2"
+      >
+        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+        </svg>
+        {t('damage.calcThis')}
+      </Link>
       <AddToTeamButton id={id} />
     </div>
   );

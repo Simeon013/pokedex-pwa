@@ -116,7 +116,7 @@ function MoveName({ row }: { row: MoveRow }) {
   return <>{row.info ? (row.info.names[lang] ?? row.info.names.en) : prettifySlug(row.slug)}</>;
 }
 
-function MoveDetails({ row, id, colSpan }: { row: MoveRow; id: string; colSpan: number }) {
+function MoveDetails({ row, id, colSpan, pokemonId }: { row: MoveRow; id: string; colSpan: number; pokemonId: number }) {
   const t = useT();
   const lang = useLang();
   const info = row.info;
@@ -135,12 +135,17 @@ function MoveDetails({ row, id, colSpan }: { row: MoveRow; id: string; colSpan: 
         <Link to={`/pokedex?move=${row.slug}`} className="mt-2 inline-block text-xs font-bold text-accent-text underline-offset-2 hover:underline">
           {t('learn.whoElseMove', { name: info ? (info.names[lang] ?? info.names.en) : prettifySlug(row.slug) })} →
         </Link>
+        {info && info.damageClass !== 'status' && (info.power ?? 0) > 1 && (
+          <Link to={`/damage?a=${pokemonId}&m=${row.slug}`} className="mt-2 ml-4 inline-block text-xs font-bold text-accent-text underline-offset-2 hover:underline">
+            {t('damage.calcMove', { name: info.names[lang] ?? info.names.en })} →
+          </Link>
+        )}
       </td>
     </tr>
   );
 }
 
-function MovesTableView({ rows, group, types, sort, dir, onSort }: { rows: MoveRow[]; group: MethodGroup; types: readonly TypeName[]; sort: MoveSortKey; dir: 'asc' | 'desc'; onSort: (k: MoveSortKey) => void }) {
+function MovesTableView({ rows, group, types, sort, dir, onSort, pokemonId }: { rows: MoveRow[]; group: MethodGroup; types: readonly TypeName[]; sort: MoveSortKey; dir: 'asc' | 'desc'; onSort: (k: MoveSortKey) => void; pokemonId: number }) {
   const t = useT();
   const lang = useLang();
   const baseId = useId();
@@ -222,7 +227,7 @@ function MovesTableView({ rows, group, types, sort, dir, onSort }: { rows: MoveR
                     <td className="px-1.5 py-1.5 text-right whitespace-nowrap tabular-nums">{info?.accuracy != null ? formatNumber(info.accuracy / 100, lang, { style: 'percent' }) : dash}</td>
                     <td className="hidden px-1.5 py-1.5 text-right tabular-nums sm:table-cell">{info?.pp ?? dash}</td>
                   </tr>
-                  {expanded && <MoveDetails row={row} id={detailsId} colSpan={columns.length} />}
+                  {expanded && <MoveDetails row={row} id={detailsId} colSpan={columns.length} pokemonId={pokemonId} />}
                 </Fragment>
               );
             })}
@@ -371,7 +376,7 @@ function MovesContent({ pokemonId, types }: { pokemonId: number; types: readonly
         ))}
       </div>
 
-      <MovesTableView key={`${vg}|${activeGroup}`} rows={rows} group={activeGroup} types={types} sort={effectiveSort} dir={effectiveSort === sort ? dir : 'asc'} onSort={onSort} />
+      <MovesTableView key={`${vg}|${activeGroup}`} rows={rows} group={activeGroup} types={types} sort={effectiveSort} dir={effectiveSort === sort ? dir : 'asc'} onSort={onSort} pokemonId={pokemonId} />
 
       <p className="mt-3 text-xs text-muted">{t('moves.legend')}</p>
     </div>

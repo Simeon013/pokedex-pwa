@@ -4,9 +4,9 @@ import { expect, test } from '@playwright/test';
 test.describe('Calculateur de dégâts', () => {
   test('choisir les Pokémon et l’attaque, puis changer le terrain', async ({ page }) => {
     await page.goto('/damage');
-    await page.getByRole('combobox', { name: 'Choisir un Pokémon' }).first().fill('dracaufeu');
+    await page.getByRole('region', { name: 'Attaquant' }).getByRole('combobox', { name: 'Choisir un Pokémon' }).fill('dracaufeu');
     await page.getByRole('option', { name: '#0006 Dracaufeu', exact: true }).first().click();
-    await page.getByRole('combobox', { name: 'Choisir un Pokémon' }).fill('carchacrok');
+    await page.getByRole('region', { name: 'Défenseur' }).getByRole('combobox', { name: 'Choisir un Pokémon' }).fill('carchacrok');
     await page.getByRole('option', { name: /Carchacrok/ }).first().click();
     const move = page.getByLabel('Attaque', { exact: true });
     await expect(move.locator('option', { hasText: 'Lance-Flammes' })).toHaveCount(1);
@@ -31,5 +31,36 @@ test.describe('Calculateur de dégâts', () => {
   test('immunité : Séisme sur Dracaufeu (type Vol)', async ({ page }) => {
     await page.goto('/damage?a=445&d=6&m=earthquake');
     await expect(page.getByRole('heading', { name: 'Résultat' }).locator('..').getByText('Aucun effet', { exact: true })).toBeVisible();
+  });
+
+  test('depuis une équipe : ses 4 attaques classées, puis toutes', async ({ page }) => {
+    await page.goto('/team?t=6:flamethrower.dragon-claw.air-slash.earthquake:blaze:charcoal&n=Feu');
+    await page.getByRole('button', { name: 'Importer' }).click();
+    await page.getByRole('link', { name: 'Calculer les dégâts' }).first().click();
+    await expect(page).toHaveURL(/a=6.*am=flamethrower\.dragon-claw\.air-slash\.earthquake/);
+    await expect(page.getByLabel('Objet tenu').first()).toHaveValue('charcoal');
+
+    await page.getByRole('region', { name: 'Défenseur' }).getByRole('combobox', { name: 'Choisir un Pokémon' }).fill('florizarre');
+    await page.getByRole('option', { name: '#0003 Florizarre', exact: true }).click();
+    const ranking = page.getByRole('region', { name: 'Ses 4 attaques, de la plus forte à la plus faible' });
+    await expect(ranking.getByRole('listitem')).toHaveCount(4);
+    // Contre Florizarre (Plante/Poison) : Lance-Flammes ou Lame d'Air en tête, Séisme (Sol, peu efficace) loin derrière.
+    await expect(ranking.getByRole('listitem').first()).toContainText(/Lance-Flammes|Lame d’Air/);
+    await ranking.getByRole('button', { name: /Séisme/ }).click();
+    await expect(page).toHaveURL(/m=earthquake/);
+    await page.getByRole('button', { name: 'Toutes ses attaques' }).click();
+    await expect(page.getByRole('region', { name: 'Attaques les plus fortes contre Florizarre' }).getByRole('listitem')).toHaveCount(8);
+
+    // Le menu « Depuis mes équipes » propose le même membre.
+    await page.getByLabel('Depuis mes équipes').selectOption({ label: 'Dracaufeu' });
+    await expect(page).toHaveURL(/am=/);
+  });
+
+  test('liens depuis la fiche et depuis une attaque', async ({ page }) => {
+    await page.goto('/pokemon/25');
+    await expect(page.locator('#shell')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Calculer les dégâts' }).click();
+    await expect(page).toHaveURL(/\/damage\?a=25$/);
+    await expect(page.getByText('Pikachu').first()).toBeVisible();
   });
 });
