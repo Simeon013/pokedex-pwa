@@ -510,6 +510,7 @@ export const en: Messages = {
   },
   dex: {
     label: 'Pokédex',
+    regionalNumbers: 'Regional Pokédex',
     choose: 'Pokédex shown',
     national: 'National',
     error: 'Could not load the regional Pokédex lists.',

@@ -1,5 +1,8 @@
 /** Caractéristiques : taille, poids, sexes, capture, bonheur, œufs, croissance, expérience, habitat. */
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { loadDexes } from '@/api/queries';
+import { DEXES, dexGames, dexLabel, type DexesFile } from '@/domain/regionalDex';
 import type { PokemonDetail } from '@/domain/models';
 import { catchProbability } from '@/domain/stats';
 import { ResourceName } from '@/hooks/useLocalizedName';
@@ -11,6 +14,42 @@ function Item({ label, children, wide = false }: { label: string; children: Reac
       <dt className="text-[11px] font-bold tracking-wider text-muted uppercase">{label}</dt>
       <dd className="mt-1 font-semibold">{children}</dd>
     </div>
+  );
+}
+
+/** Numéros dans les Pokédex régionaux (« Paldea n° 001 »), chacun mène à la liste de ce Pokédex. */
+function RegionalNumbers({ speciesId }: { speciesId: number }) {
+  const t = useT();
+  const lang = useLang();
+  const [file, setFile] = useState<DexesFile | null>(null);
+  useEffect(() => {
+    loadDexes().then(setFile, () => {});
+  }, []);
+  if (!file) return null;
+  const found = DEXES.flatMap((d) => {
+    const dex = file[d.slug];
+    const i = dex ? dex.ids.indexOf(speciesId) : -1;
+    return dex && i >= 0 ? [{ d, n: dex.start + i }] : [];
+  });
+  if (!found.length) return null;
+  return (
+    <Item label={t('dex.regionalNumbers')} wide>
+      <ul className="mt-0.5 flex flex-wrap gap-1.5">
+        {found.map(({ d, n }) => (
+          <li key={d.slug}>
+            <Link
+              to={`/pokedex?dex=${d.slug}`}
+              title={dexGames(d, lang)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs hover:bg-surface-2"
+            >
+              <span className="font-bold">{dexLabel(d, lang)}</span>
+              <span className="font-mono text-muted tabular-nums">#{String(n).padStart(3, '0')}</span>
+              <span className="sr-only"> ({dexGames(d, lang)})</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Item>
   );
 }
 
@@ -74,6 +113,7 @@ export function InfoGrid({ d }: { d: PokemonDetail }) {
       </Item>
       <Item label={t('detail.growthRate')}>{growth === growthKey ? d.growthRate : growth}</Item>
       <Item label={t('detail.baseExp')}>{d.baseExperience ?? '—'}</Item>
+      <RegionalNumbers speciesId={d.speciesId} />
       {d.habitat && (
         <Item label={t('detail.habitat')} wide>
           <ResourceName kind="pokemon-habitat" slug={d.habitat} />

@@ -508,6 +508,7 @@ export const fr = {
   },
   dex: {
     label: 'Pokédex',
+    regionalNumbers: 'Pokédex régionaux',
     choose: 'Pokédex affiché',
     national: 'National',
     error: 'Impossible de charger les Pokédex régionaux.',
